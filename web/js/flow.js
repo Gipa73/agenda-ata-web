@@ -5,10 +5,11 @@ import { h, on, modal, toast, apri } from './ui.js';
 import { N } from './nav.js';
 
 export const NOVITA = [
-  'Turni dal PDF della scuola: scegli il file (anche scansionato) e i tuoi turni si caricano da soli',
-  'Versione web completa: stesse causali, calcoli, contratti e punteggio dell’app Android',
-  'Importazione del PDF del portale presenze, backup protetti da password compatibili con Android',
-  'Giorni festivi in rosso indicati come festività; saldo aggiornato a fine giornata'
+  'Un’unica app per Android e iPhone, con la grafica di sempre',
+  'Hai l’app Android? Importa tutto (profilo, turni, appuntamenti, contratti, attestati e timbrature)',
+  'Sincronizzazione facoltativa e cifrata tra i tuoi dispositivi',
+  'Simulatore “cosa succede se” per ferie e recuperi, controlli automatici e novità del calendario',
+  'Turni e timbrature dal PDF, anche scansionato'
 ];
 export const FL = { pag: 0, rifiutato: false, guida: 0, riguarda: false };
 
@@ -32,13 +33,12 @@ export function schermataConsenso() {
       : `<button class="cta" style="max-width:340px" data-a="accetto">Accetto e continuo</button><button class="link" data-a="nonAccetto">Non accetto</button>`}</div>`;
 }
 export function schermataBenvenuto(soloNovita) {
-  const n = soloNovita ? 2 : FL.pag, ultimo = n === 2;
-  const corpo = n === 0 ? `<p style="font-size:20px"><b>Grazie per il tempo che dedichi per testare la mia App</b></p><p class="pr" style="font-style:italic;font-size:19px">Gianpaolo Papa</p>`
-    : n === 1 ? `<p style="font-size:17px">Ai colleghi dell’IISS Majorana di Termoli, per l’aiuto nel testare le prime versioni di Agenda ATA.</p><p style="font-size:17px">A Gianni e a Giovanni, per i preziosi consigli.</p><p class="mu" style="font-style:italic">Senza di voi questa app non sarebbe com’è.</p><p class="pr" style="font-style:italic;font-size:18px">Gianpaolo Papa</p>`
-    : `<p class="mu"><b>Versione web ${VERSIONE}</b> · Le novità</p>${NOVITA.map(x => `<p style="text-align:left;max-width:340px">• ${h(x)}</p>`).join('')}<p class="mu sm">I tuoi dati restano su questo dispositivo.</p>`;
-  const em = n === 0 ? '❤️' : n === 1 ? '🙏' : 'ℹ️';
-  return `<div class="full"><div class="em">${em}</div>${n === 1 ? '<h1 style="font-size:26px">Grazie di cuore!</h1>' : ''}${corpo}
-    ${soloNovita ? '' : `<div class="mu sm">${n + 1} / 3</div>`}<button class="cta" style="max-width:340px" data-a="bvAvanti">${ultimo ? 'Ho capito' : 'Avanti'}</button></div>`;
+  const n = soloNovita ? 1 : FL.pag, ultimo = n === 1;
+  const corpo = n === 0 ? `<p style="font-size:17px">Ai colleghi dell’IISS Majorana di Termoli, per l’aiuto nel testare le prime versioni di Agenda ATA.</p>`
+    : `<p class="mu"><b>Agenda ATA ${VERSIONE}</b> · Le novità</p>${NOVITA.map(x => `<p style="text-align:left;max-width:340px">• ${h(x)}</p>`).join('')}<p class="mu sm">I tuoi dati restano su questo dispositivo, salvo la sincronizzazione cifrata che attivi tu.</p>`;
+  const em = n === 0 ? '🙏' : 'ℹ️';
+  return `<div class="full"><div class="em">${em}</div>${n === 0 ? '<h1 style="font-size:26px">Grazie di cuore!</h1>' : ''}${corpo}
+    ${soloNovita ? '' : `<div class="mu sm">${n + 1} / 2</div>`}<button class="cta" style="max-width:340px" data-a="bvAvanti">${ultimo ? 'Ho capito' : 'Avanti'}</button></div>`;
 }
 const SLIDE = [
   ['⏱️', 'Timbra con un tocco', 'In Home tocca “Timbra ingresso” e, a fine giornata, “Timbra uscita”. Il saldo del mese e la banca ore si aggiornano quando concludi la giornata.'],
@@ -54,7 +54,7 @@ export function schermataGuida() {
 on('accetto', () => { setP({ consensoStatistiche: 'si', idInstallazione: S.p.idInstallazione || uid() }); FL.rifiutato = false; pingStatistiche(); N.render(); });
 on('nonAccetto', () => { FL.rifiutato = true; N.render(); });
 on('bvAvanti', () => {
-  if (!S.p.benvenutoVisto && FL.pag < 2) { FL.pag++; N.render(); return; }
+  if (!S.p.benvenutoVisto && FL.pag < 1) { FL.pag++; N.render(); return; }
   setP({ benvenutoVisto: true, versioneVista: VERSIONE }); FL.pag = 0; N.render();
 });
 on('guidaAvanti', () => {

@@ -3,6 +3,7 @@ import { iso, oggi, fmtData, giorniStr, num, plusMonths, fh, fmt, dec, MESI, par
 import * as C from './calc.js';
 import { labelTipo } from './model.js';
 import { h, barra } from './ui.js';
+import { cardSimulatore } from './v3.js';
 
 export function ferie() {
   const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), fat = C.fattoreFerie(p), spett = C.ferieSpettanti(p);
@@ -37,6 +38,7 @@ export function ferie() {
     ${fat > 1 ? `<div class="mu sm">Settimana articolata su 5 giorni: ogni giorno di ferie vale 1,2 (giorni fruibili: ${giorniStr(spett / fat)}).</div>` : ''}
     ${p.determinato ? `<div class="mu sm">Contratto a termine: ${C.mesiServizio(p)} mesi di servizio (le frazioni oltre 15 giorni contano come mese intero), ferie in dodicesimi.</div>` : ''}
   </div>${sc}
+  ${cardSimulatore()}
   <div class="card"><h2>Festività soppresse</h2><b>${C.festSoppresse(p) - C.contaFestSoppresse(m, y)} rimanenti su ${C.festSoppresse(p)}</b></div>
   <div class="card"><h2>Permessi e assenze ${y}</h2><div class="lista">
     <div><span>Permessi motivi personali/familiari</span><b>${perm}${p.permMax ? ' / ' + p.permMax : ''} gg</b></div>

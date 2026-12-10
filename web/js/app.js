@@ -7,6 +7,7 @@ import { ferie } from './views-ferie.js';
 import { report } from './views-report.js';
 import { profilo, importa, info } from './views-profilo.js';
 import { turni, appuntamenti, attestati, contratti } from './views-extra.js';
+import { caricaCalendario } from './v3.js';
 import { flusso, schermataConsenso, schermataBenvenuto, schermataGuida, controllaInvito, pingStatistiche, bannerInstall, FL } from './flow.js';
 
 const VISTE = { home, agenda, ferie, report, profilo: () => profilo(false), import: importa, info, turni, appuntamenti, attestati, contratti };
@@ -61,6 +62,7 @@ function registraSW() {
 }
 
 carica();
+caricaCalendario();
 chiediPersistenza();
 render();
 registraSW();

@@ -53,7 +53,7 @@ export function report() {
     ${rr.length ? tabella(rr) : '<div class="mu" style="margin-top:8px">Nessun dato per questo mese</div>'}</div>
   ${anomalie.length ? `<div class="card"><h2>⚠️ Da controllare</h2>${anomalie.map(a => `<div class="mu">${h(a)}</div>`).join('')}</div>` : ''}
   <div class="grid2"><button data-a="csv">📄 CSV</button><button class="sec" data-a="stampa">🖨️ PDF / Stampa</button></div><div class="sp"></div>
-  <button class="sec" data-a="mailSegreteria">✉️ Scrivi alla segreteria</button><div class="sp"></div>
+  <div class="grid2"><button class="sec" data-a="mailSegreteria">✉️ Alla segreteria</button><button class="sec" data-a="condividiRiepilogo">📤 Condividi</button></div><div class="sp"></div>
   <div class="card"><h2>📊 Saldo per mese · ${y}</h2>${grafico}<div class="mu">Totale anno: <b class="${tot >= 0 ? 'ok' : 'ko'}">${fmt(tot)}</b></div></div>
   <div class="card"><h2>Statistiche ${y}</h2><div class="lista">${festivi ? `<div><span>Giorni festivi</span><b>${festivi}</b></div>` : ''}${Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><span>${h(k)}</span><b>${v}</b></div>`).join('') || (festivi ? '' : '<div class="mu">Nessuna assenza registrata</div>')}</div></div>
   <div id="stampa"><h2>${h(intestazione(p, y, m))}</h2>${tabella(rr)}<p><b>Saldo mese: ${fmt(C.saldoMese(p, S.m, y, m))}</b></p></div>`;

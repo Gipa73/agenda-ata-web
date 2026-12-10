@@ -70,3 +70,9 @@ export const val = (id, r = document) => { const e = r.querySelector('#' + id); 
 export const chk = (id, r = document) => { const e = r.querySelector('#' + id); return !!(e && e.checked); };
 export const opts = (lista, sel) => lista.map(([v, t]) => `<option value="${h(String(v))}"${String(v) === String(sel) ? ' selected' : ''}>${h(t)}</option>`).join('');
 export const barra = (a, b) => `<div class="bar"><i style="width:${Math.min(100, a / Math.max(b, 1) * 100)}%"></i></div>`;
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pick]'); if (!t) return;
+  const sc = t.closest('.card') || document, h = sc.querySelector('#' + t.dataset.pick); if (h) h.value = t.dataset.v;
+  sc.querySelectorAll('[data-pick="' + t.dataset.pick + '"]').forEach(x => x.classList.toggle('on', x === t)), sc.querySelectorAll('label[data-pick="' + t.dataset.pick + '"]').forEach(x => x.classList.toggle('sel', x === t));
+});

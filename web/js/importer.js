@@ -62,7 +62,7 @@ export function backupCompleto(testo) {
 }
 
 // ---------------- PDF "Cronologia timbrature" del portale presenze
-const riga = /^\s*(?:\d+\s+)?(\d{2})-(\d{2})-(\d{4})\s+(?:Lun|Mar|Mer|Gio|Ven|Sab|Dom)\s+(\d{1,2}:\d{2}:\d{2})\s+(.*)$/;
+const riga = /^\s*(?:\d+\s+)?(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\s+(?:(?:Lun|Mar|Mer|Gio|Ven|Sab|Dom)\w*\s+)?(\d{1,2}:\d{2}(?::\d{2})?)\s+(.*)$/i;
 const rePon = /\bpon\b/;
 /** Associa la causale del portale presenze (testo della riga) al tipo dell'app. */
 export function tipoAssenza(low) {
@@ -113,7 +113,7 @@ export function parsePortale(testo, attesi) {
   for (const l of String(testo).split(/\r?\n/)) {
     if (l.toLowerCase().includes('report timbrature errate')) break;
     const m = riga.exec(l.trim()); if (!m) continue;
-    const d = `${m[3]}-${m[2]}-${m[1]}`, t = m[4].split(':'), o = `${pad(+t[0])}:${t[1]}:${t[2]}`, resto = m[5].trim(), low = resto.toLowerCase();
+    const d = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`, t = m[4].split(':'), o = `${pad(+t[0])}:${t[1]}:${t[2] || '00'}`, resto = m[5].trim(), low = resto.toLowerCase();
     if (!giorni.has(d)) giorni.set(d, { punti: [], assenza: null, durata: 0 });
     const g = giorni.get(d);
     if (low.startsWith('entrata')) g.punti.push([o, true]);
@@ -166,7 +166,7 @@ export async function testoDaPdf(pdfjs, data) {
     for (const it of tc.items) {
       if (!it.str || !it.str.trim()) continue;
       const y = it.transform[5], x = it.transform[4];
-      let r = righe.find(q => Math.abs(q.y - y) < 3);
+      let r = righe.find(q => Math.abs(q.y - y) < Math.max(3, 0.6 * (it.height || 0)));
       if (!r) { r = { y, v: [] }; righe.push(r); }
       r.v.push([x, it.str]);
     }
@@ -175,16 +175,57 @@ export async function testoDaPdf(pdfjs, data) {
   }
   return testo;
 }
-/** Legge un file scelto dall'utente (PDF del portale, CSV/TXT, backup JSON o .ata cifrato). Lancia {codice:'PASSWORD'|'ERRATA'}. */
-export async function leggiFile(file, { attesi, pdfjs, password = null }) {
+/** Controlli di buon senso sugli orari letti (utili soprattutto dopo il riconoscimento del testo da una scansione). */
+export function controlliOrari(giornate) {
+  const out = [];
+  for (const g of giornate) {
+    const et = `${g.data.slice(8, 10)}/${g.data.slice(5, 7)}`, ints = intervalli(g);
+    for (const [e, u] of ints) {
+      if (e && sec(e) < 4 * 3600) out.push(`${et}: entrata alle ${e.slice(0, 5)}, controlla`);
+      if (u && sec(u) <= sec(e)) out.push(`${et}: uscita ${u.slice(0, 5)} non dopo l’entrata ${e.slice(0, 5)}`);
+      else if (u && sec(u) - sec(e) > 14 * 3600) out.push(`${et}: oltre 14 ore di fila, controlla`);
+    }
+    for (let k = 1; k < ints.length; k++) if (ints[k - 1][1] && sec(ints[k][0]) < sec(ints[k - 1][1])) { out.push(`${et}: intervalli sovrapposti`); break; }
+  }
+  return out;
+}
+const AVVISO_OCR = 'Letto con il riconoscimento del testo da una scansione o foto: controlla gli orari prima di importare.';
+
+/**
+ * Legge un file scelto dall'utente: PDF del portale (con testo o scansionato), foto/screenshot, CSV/TXT, backup JSON o .ata cifrato.
+ * ocr = { pdf(buf) -> testo|null, img(file) -> testo } per i file senza testo. Lancia {codice:'PASSWORD'|'ERRATA'}.
+ */
+export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = null }) {
   if (file.size > LIMITE_FILE) return { giornate: [], avvisi: ['File troppo grande (massimo 25 MB).'], confronto: [] };
   const buf = await file.arrayBuffer(), b = new Uint8Array(buf);
-  if (b.length > 4 && String.fromCharCode(b[0], b[1], b[2], b[3]) === '%PDF') {
+  const finale = (r, daOcr) => {
+    const extra = controlliOrari(r.giornate);
+    if (!r.giornate.length && daOcr) return { ...r, daOcr, avvisi: ['Non sono riuscito a riconoscere timbrature in questo file. Se è un PDF del portale controlla che il periodo (“Dal” e “Al”) sia stato scelto; se è una foto, riprovala più nitida e senza ombre, oppure usa il PDF o uno screenshot della pagina.'] };
+    return { ...r, avvisi: [...(daOcr ? [AVVISO_OCR] : []), ...r.avvisi, ...extra], daOcr };
+  };
+  const pdf = b.length > 4 && String.fromCharCode(b[0], b[1], b[2], b[3]) === '%PDF';
+  const immagine = /^image\//.test(file.type || '') || (b.length > 3 && ((b[0] === 0xFF && b[1] === 0xD8) || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E)));
+  if (pdf) {
     if (!pdfjs) return { giornate: [], avvisi: ['Lettore PDF non disponibile.'], confronto: [] };
     const testo = await testoDaPdf(pdfjs, buf);
     if (testo === null) return { giornate: [], avvisi: [`Il PDF ha troppe pagine (massimo ${LIMITE_PAGINE_PDF}).`], confronto: [] };
-    const r = parsePortale(testo, attesi);
-    return r.giornate.length ? r : { giornate: parse(testo), avvisi: [], confronto: [] };
+    let r = parsePortale(testo, attesi);
+    if (r.giornate.length) return finale(r, false);
+    const csv = parse(testo);
+    if (csv.length) return finale({ giornate: csv, avvisi: [], confronto: [] }, false);
+    if (/Descrizione/i.test(testo) && /Causale/i.test(testo) && testo.length > 300)   // report del portale ma senza righe: periodo non scelto
+      return { giornate: [], avvisi: ['Il PDF è del portale ma non contiene timbrature: nel portale scegli il periodo (campi “Dal” e “Al”) e rigenera il PDF.'], confronto: [] };
+    if (!ocr) return { giornate: [], avvisi: ['Nel PDF non c’è testo leggibile.'], confronto: [] };
+    const t2 = await ocr.pdf(buf);                                  // scansione: riconoscimento del testo sul dispositivo
+    if (t2 === null) return { giornate: [], avvisi: [`Il PDF ha troppe pagine (massimo ${LIMITE_PAGINE_PDF}).`], confronto: [] };
+    r = parsePortale(t2, attesi);
+    return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
+  }
+  if (immagine) {
+    if (!ocr) return { giornate: [], avvisi: ['Lettura delle immagini non disponibile.'], confronto: [] };
+    const t2 = await ocr.img(file);
+    const r = parsePortale(t2, attesi);
+    return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
   }
   let t = new TextDecoder('utf-8').decode(b);
   if (cifrato(t)) {
@@ -193,5 +234,5 @@ export async function leggiFile(file, { attesi, pdfjs, password = null }) {
     if (chiaro == null) throw { codice: 'ERRATA' };
     t = chiaro;
   }
-  return { giornate: parse(t), avvisi: [], confronto: [], testo: t };
+  return { ...finale({ giornate: parse(t), avvisi: [], confronto: [] }, false), testo: t };
 }

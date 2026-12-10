@@ -1,5 +1,5 @@
 // Impostazioni della versione web (le stesse dell'app Android).
-export const VERSIONE = '2.8';
+export const VERSIONE = '3.0';
 export const EMAIL = 'gipa73w@gmail.com';
 export const PAYPAL = 'https://paypal.me/gipa73';
 export const REVOLUT = 'https://revolut.me/gianpaolo_p73';
@@ -17,3 +17,6 @@ export const TESTO_PRIVACY = STAT.OBBLIGATORIO
   ? 'Per usare l’app è necessario accettare l’invio, in forma anonima, di un codice casuale, della versione dell’app e della data di utilizzo, per sapere quante persone la usano.'
   : 'Solo se acconsenti, l’app invia in forma anonima un codice casuale, la versione e la data di utilizzo, per sapere quante persone la usano.';
 export const GIORNI_PRIMO_INVITO = 7, GIORNI_TRA_INVITI = 5;
+
+// Sincronizzazione cifrata tra dispositivi (Firebase, piano gratuito). Vuota = funzione nascosta. Istruzioni in GUIDA-SINCRONIZZAZIONE.txt.
+export const FIREBASE = { apiKey: '', projectId: '' };

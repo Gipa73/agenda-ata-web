@@ -2,7 +2,7 @@
 
 L'agenda del personale ATA della scuola: timbrature, saldo ore e banca ore, ferie e permessi secondo il CCNL, turni, appuntamenti, attestati di sicurezza, punteggio di servizio e tanto altro. **Gratuita, senza pubblicità, senza abbonamenti.**
 
-**Novità:** scegli il PDF dei turni della scuola (anche scansionato) e l'app carica da sola i tuoi turni del mese.
+**Novità 3.0:** un'unica app per Android e iPhone: **[Apri Agenda ATA](https://gipa73.github.io/Agenda-ATA-download/web/)** e aggiungila alla schermata Home. Chi ha l'app Android 2.9 può importare tutto (profilo, turni, contratti, timbrature) con il backup completo.
 
 ## ⬇️ Scarica
 
@@ -36,3 +36,5 @@ Dall'app: Profilo → Informazioni → "Segnala un problema o un consiglio", opp
 
 ---
 © 2026 Papa Gianpaolo. Tutti i diritti riservati.
+
+- Importa le timbrature dal PDF del portale presenze anche se è una **scansione, una foto o uno screenshot**: il testo viene letto sul telefono e le giornate si caricano da sole (controlla sempre l'anteprima degli orari).

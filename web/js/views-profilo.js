@@ -1,12 +1,14 @@
 import { S, setP, importaGiornate, resetGiornate, salvaE, salvaP } from './store.js';
 import { iso, oggi, parseNum, nt, hms, dec, pad, GG } from './util.js';
 import { profiloVuoto } from './model.js';
+import { cardSync, applicaCalendario } from './v3.js';
 import { h, on, opts, val, chk, modal, toast, conferma, chiediPassword, scarica, apri, applicaTema, TEMI, dialogo } from './ui.js';
 import { N } from './nav.js';
 import * as C from './calc.js';
 import * as IM from './importer.js';
 import { cifra } from './crypto.js';
 import { caricaPdfjs } from './pdfjs.js';
+import { testoDaPdfScansionato, testoDaImmagine } from './ocr.js';
 import { VERSIONE, EMAIL, COPYRIGHT, TESTO_PRIVACY, statAttive, STAT } from './config.js';
 
 const RUOLI = ['Collaboratore Scolastico', 'Assistente Amministrativo', 'Assistente Tecnico', 'Cuoco', 'Guardarobiere', 'Infermiere', 'Addetto Azienda Agraria', 'Altro'];
@@ -16,16 +18,36 @@ const num = (id, et, v) => campo(id, et, v === '' ? '' : String(v).replace('.', 
 const sw = (id, et, v) => `<label class="ck"><input type="checkbox" id="${id}"${v ? ' checked' : ''}>${et}</label>`;
 const gset = s => new Set(String(s || '').split(',').map(x => parseInt(x)).filter(x => x > 0));
 
+// Modelli di partenza: compilano solo i campi del Profilo, da verificare con la propria segreteria.
+const MODELLI = [
+  { k: 'pieno5', t: 'Tempo pieno · 36 ore su 5 giorni', tipo: 'pieno', ore: 36, giorni: 5, det: false },
+  { k: 'pieno6', t: 'Tempo pieno · 36 ore su 6 giorni', tipo: 'pieno', ore: 36, giorni: 6, det: false },
+  { k: 'oriz18', t: 'Part-time orizzontale · 18 ore su 5 giorni', tipo: 'orizz', ore: 18, giorni: 5, det: false },
+  { k: 'vert18', t: 'Part-time verticale · 18 ore (lun, mer, ven)', tipo: 'vert', ore: 18, giorni: 5, gl: [1, 3, 5], det: false },
+  { k: 'vert24', t: 'Part-time verticale · 24 ore (4 giorni)', tipo: 'vert', ore: 24, giorni: 5, gl: [1, 2, 4, 5], det: false },
+  { k: 'supp36', t: 'Supplente a tempo determinato · 36 ore su 5 giorni', tipo: 'pieno', ore: 36, giorni: 5, det: true }
+];
+document.addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'f-modello') return;
+  const m = MODELLI.find(x => x.k === e.target.value); if (!m) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set('f-tipo', m.tipo); set('f-ore', m.ore); set('f-giorni', m.giorni);
+  const det = document.getElementById('f-det'); if (det) det.checked = m.det;
+  if (m.gl) document.querySelectorAll('.f-gl').forEach(c => { c.checked = m.gl.includes(+c.value); });
+  document.getElementById('f-tipo') && document.getElementById('f-tipo').dispatchEvent(new Event('change', { bubbles: true }));
+  toast('Campi compilati: controllali e premi Salva');
+});
 export function profilo(primo = false) {
   const p = S.p, gl = gset(p.giorniLav), gr = gset(p.giorniRientro), og = String(p.oreGiorno || '').split(',');
   return `
-  ${primo ? '<h1>👋 Il tuo profilo</h1><p class="mu">Bastano pochi dati: puoi cambiarli quando vuoi.</p>' : '<h1>⚙️ Profilo</h1>'}
+  ${primo ? `<h1>👋 Il tuo profilo</h1><div class="card"><h2>📲 Hai già l’app Android?</h2><p class="mu sm">Nell’app Android: Profilo → Importa → “Crea backup”, lascia spuntato “Backup completo” e invia il file a questo telefono (mail, Drive, AirDrop…). Qui scegli il file: ritrovi profilo, turni, appuntamenti, contratti, attestati e timbrature.</p><input type="file" id="i-file" style="padding:8px"><div id="i-esito" class="mu sm"></div></div><p class="mu">Oppure inserisci pochi dati: puoi cambiarli quando vuoi.</p>` : '<h1>⚙️ Profilo</h1>'}
   <div class="card"><h2>Anagrafica</h2>
     ${campo('f-nome', 'Nome', p.nome, 'autocomplete="given-name"')}${campo('f-cognome', 'Cognome', p.cognome, 'autocomplete="family-name"')}
     <label>Profilo professionale</label><select id="f-ruolo">${opts(RUOLI.map(x => [x, x]), p.ruolo)}</select>
-    ${campo('f-scuola', 'Scuola', p.scuola)}${campo('f-plesso', 'Plesso (facoltativo)', p.plesso)}
+    ${campo('f-scuola', 'Scuola', p.scuola)}${campo('f-plesso', 'Plesso (facoltativo)', p.plesso)}${campo('f-patrono', 'Santo Patrono: giorno/mese (facoltativo, es. 04/04)', p.patrono || '')}
     ${primo ? '' : campo('f-email', 'E-mail della segreteria (per inviare il cartellino)', p.emailSegreteria, 'type="email" inputmode="email"')}</div>
   <div class="card"><h2>Orario di lavoro</h2>
+    <label>Modello di contratto (compila i campi sotto, poi puoi modificarli)</label><select id="f-modello" data-a="">${opts([['', 'Scegli un modello…'], ...MODELLI.map(m => [m.k, m.t])], '')}</select>
     <label>Tipo di orario</label><select id="f-tipo">${opts([['pieno', 'Tempo pieno'], ['orizz', 'Part-time orizzontale'], ['vert', 'Part-time verticale'], ['pers', 'Personalizzato']], p.tipoOrario)}</select>
     ${num('f-ore', 'Ore settimanali', p.ore)}
     <label>Giorni di lavoro in settimana (tempo pieno / orizzontale)</label><select id="f-giorni">${opts([[5, '5 giorni (settimana corta)'], [6, '6 giorni']], p.giorni)}</select>
@@ -55,8 +77,8 @@ export function profilo(primo = false) {
     <div class="grid2"><div><label>Ingresso</label><input id="f-remin" type="time" step="1" value="${hv(p.remIn)}"></div><div><label>Uscita</label><input id="f-remout" type="time" step="1" value="${hv(p.remOut)}"></div></div>
     <label>Giorni con rientro pomeridiano</label><div class="chips">${[1, 2, 3, 4, 5].map(i => `<label><input type="checkbox" class="f-gr" value="${i}"${gr.has(i) ? ' checked' : ''}>${GG[i - 1]}</label>`).join('')}</div><div class="sp"></div>
     <div class="grid2"><div><label>Rientro</label><input id="f-rin" type="time" step="1" value="${hv(p.rientroIn)}"></div><div><label>Uscita finale</label><input id="f-rout" type="time" step="1" value="${hv(p.rientroOut)}"></div></div></div>
-  <div class="card"><h2>Aspetto</h2><label>Colori</label><select id="f-tema">${opts(Object.keys(TEMI).map(x => [x, x[0].toUpperCase() + x.slice(1)]), p.tema)}</select>
-    <label>Modalità</label><select id="f-modo">${opts([['auto', 'Automatica'], ['chiaro', 'Chiara'], ['scuro', 'Scura']], p.modoScuro)}</select></div>`}
+  <div class="card"><h2>Aspetto</h2><label>Colori</label><input type="hidden" id="f-tema" value="${p.tema || 'viola'}"><div class="dots">${Object.entries(TEMI).map(([x, t]) => `<button type="button" class="${(p.tema || 'viola') === x ? 'on' : ''}" style="--c:${t[0]}" data-pick="f-tema" data-v="${x}" aria-label="${x}"></button>`).join('')}</div>
+    <label>Modalità</label><input type="hidden" id="f-modo" value="${p.modoScuro || 'auto'}"><div class="chips">${[['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(([k, t]) => `<label class="${(p.modoScuro || 'auto') === k ? 'sel' : ''}" data-pick="f-modo" data-v="${k}">${t}</label>`).join('')}</div></div>`}
   <button class="cta" data-a="salvaProfilo" data-primo="${primo ? 1 : 0}">${primo ? 'Inizia' : 'Salva'}</button>
   ${primo ? '' : `<div class="sp"></div><div class="card"><h2>Strumenti</h2><div class="lista">
     <div class="click" data-a="vai" data-v="turni" data-push="1"><span>🗓️ Turni di lavoro</span><b>›</b></div>
@@ -70,7 +92,7 @@ on('salvaProfilo', el => {
   const primo = el.dataset.primo === '1', n = (id, d) => { const v = parseNum(val(id)); return v == null ? d : v; };
   if (primo && !val('f-nome').trim()) { toast('Inserisci almeno il nome'); return; }
   const patch = {
-    nome: val('f-nome').trim(), cognome: val('f-cognome').trim(), ruolo: val('f-ruolo'), scuola: val('f-scuola').trim(), plesso: val('f-plesso').trim(),
+    patrono: val('f-patrono').trim(), nome: val('f-nome').trim(), cognome: val('f-cognome').trim(), ruolo: val('f-ruolo'), scuola: val('f-scuola').trim(), plesso: val('f-plesso').trim(),
     tipoOrario: val('f-tipo'), ore: Math.max(1, n('f-ore', 36)), giorni: +val('f-giorni') || 5,
     giorniLav: [...document.querySelectorAll('.f-gl:checked')].map(x => x.value).join(',') || '1,2,3,4,5',
     oreGiorno: [...document.querySelectorAll('.f-og')].map(x => x.value.trim().replace(',', '.')).join(','),
@@ -84,7 +106,7 @@ on('salvaProfilo', el => {
     giorniRientro: [...document.querySelectorAll('.f-gr:checked')].map(x => x.value).join(','), rientroIn: nt(val('f-rin')) || '14:30:00', rientroOut: nt(val('f-rout')) || '17:00:00',
     tema: val('f-tema'), modoScuro: val('f-modo')
   });
-  setP(patch); applicaTema(S.p); toast('Profilo salvato'); N.render();
+  setP(patch); applicaCalendario(); applicaTema(S.p); toast('Profilo salvato'); N.render();
 });
 
 // ---------------- importa e backup
@@ -93,9 +115,10 @@ export function importa() {
   return `
   <button class="link back" data-a="indietro">‹ Indietro</button><h1>📂 Importa e backup</h1>
   <div class="card"><h2>Importa timbrature</h2>
-    <p class="mu sm">Scegli il PDF “Cronologia timbrature” del portale presenze, un file CSV/TXT oppure un backup (.json o .ata). Le note già scritte restano.</p>
+    <p class="mu sm">Scegli il PDF “Cronologia timbrature” del portale presenze (va bene anche una scansione o una foto/screenshot), un file CSV/TXT oppure un backup (.json o .ata). Le note già scritte restano.</p>
     <input type="file" id="i-file" style="padding:8px">
     <div id="i-esito" class="mu"></div></div>
+  ${cardSync()}
   <div class="card"><h2>Crea un backup</h2>
     <p class="mu sm">Il backup contiene le tue timbrature e assenze. Proteggilo con una password: senza, chiunque abbia il file può leggerlo. Se dimentichi la password non si può recuperare.</p>
     ${sw('b-tutto', 'Includi profilo, turni, appuntamenti, contratti e attestati (solo per questa app)', true)}
@@ -108,9 +131,14 @@ export async function leggiScelto(file, password = null) {
   esito.textContent = 'Lettura del file…';
   try {
     const pdfjs = (new Uint8Array(await file.slice(0, 4).arrayBuffer())).join(',') === '37,80,68,70' ? await caricaPdfjs() : null;
-    const r = await IM.leggiFile(file, { attesi: d => C.attesi(S.p, d), pdfjs, password });
+    const prog = (testo, f) => { esito.textContent = f == null ? testo : `${testo} ${Math.round(f * 100)}%`; };
+    const ocr = {
+      pdf: buf => { esito.textContent = 'È una scansione: la leggo con il riconoscimento del testo (può richiedere qualche istante)…'; return testoDaPdfScansionato(buf, prog); },
+      img: f => testoDaImmagine(f, prog)
+    };
+    const r = await IM.leggiFile(file, { attesi: d => C.attesi(S.p, d), pdfjs, password, ocr });
     const completo = r.testo ? IM.backupCompleto(r.testo) : null;
-    if (!r.giornate.length && !completo) { esito.textContent = r.avvisi[0] || 'Non ho trovato giornate nel file: serve il PDF del portale presenze oppure righe con data e orari.'; return; }
+    if (!r.giornate.length && !completo) { esito.textContent = r.avvisi[0] || 'Non ho trovato giornate nel file: serve il PDF del portale presenze (anche scansionato), una foto/screenshot oppure righe con data e orari.'; return; }
     esito.textContent = '';
     mostraAnteprima(r, completo);
   } catch (e) {
@@ -119,7 +147,7 @@ export async function leggiScelto(file, password = null) {
       if (pw) return leggiScelto(file, pw);
       esito.textContent = ''; return;
     }
-    esito.textContent = 'Non sono riuscito a leggere il file.';
+    console.warn('import', e); esito.textContent = 'Non sono riuscito a leggere il file (' + ((e && e.message) || e) + ').';
   }
 }
 function mostraAnteprima(r, completo) {
@@ -165,7 +193,7 @@ export function info() {
   <div class="card"><h2>Agenda ATA · versione web ${VERSIONE}</h2>
     <p class="mu">${COPYRIGHT}</p>
     <p class="sm">Privacy: tutti i dati (timbrature, profilo, contratti, note) restano solo su questo dispositivo e non vengono inviati a nessun server; vengono condivisi solo quando esporti o invii tu un file. ${h(TESTO_PRIVACY)}</p>
-    <p class="sm">Un grazie di cuore ai colleghi dell’IISS Majorana di Termoli per l’aiuto nel testare le prime versioni dell’app, e a Gianni e Giovanni per i preziosi consigli.</p>
+    <p class="sm">Un grazie di cuore ai colleghi dell’IISS Majorana di Termoli per l’aiuto nel testare le prime versioni dell’app.</p>
     <p class="mu sm">Su iPhone i dati sono salvati nel browser: fai ogni tanto un backup (Profilo → Importa e backup). Notifiche a app chiusa, widget e blocco con Face ID non sono disponibili nella versione web: l’app Android li ha.</p></div>
   <div class="card caffe" data-a="caffe"><div style="font-size:30px">☕🍕</div><div><b>Offrimi un caffè o una pizza</b><span class="sm">Agenda ATA è gratuita e lo resterà. Un piccolo gesto la tiene viva.</span></div></div>
   <button class="sec" data-a="segnala">📨 Segnala un problema o un consiglio</button><div class="sp"></div>

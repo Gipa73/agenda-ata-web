@@ -1,0 +1,5 @@
+{
+  "aggiornato": "2026-12-09",
+  "nota": "Giorni di festa o chiusura validi per tutti, aggiungili come {\"data\":\"aaaa-mm-gg\",\"nome\":\"...\"}. Si aggiornano da soli senza ricompilare l'app.",
+  "festivita": []
+}

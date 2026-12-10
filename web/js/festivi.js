@@ -13,7 +13,11 @@ export function pasqua(y) {
   return mk(y, mese, giorno);
 }
 /** Festività nazionali italiane (orario atteso = 0). Il Santo Patrono locale non è incluso. */
+const EXTRA = new Map();   // festività locali (Santo Patrono, chiusure) caricate da calendario.json o dal Profilo
+export function impostaExtra(lista) { EXTRA.clear(); for (const [k, n] of lista) EXTRA.set(k, n); }
 export function nome(d) {
+  const ex = EXTRA.get(iso(d)) || EXTRA.get('*' + (d.getMonth() + 1) + '-' + d.getDate());
+  if (ex) return ex;
   const p = pasqua(d.getFullYear()), k = iso(d);
   if (k === iso(p)) return 'Pasqua';
   if (k === iso(addDays(p, 1))) return 'Lunedì dell’Angelo';

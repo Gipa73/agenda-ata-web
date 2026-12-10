@@ -1,9 +1,12 @@
+@font-face{font-family:Roboto;font-weight:400;font-style:normal;font-display:swap;src:url(vendor/fonts/roboto-400.woff2) format('woff2')}
+@font-face{font-family:Roboto;font-weight:500;font-style:normal;font-display:swap;src:url(vendor/fonts/roboto-500.woff2) format('woff2')}
+@font-face{font-family:Roboto;font-weight:700;font-style:normal;font-display:swap;src:url(vendor/fonts/roboto-700.woff2) format('woff2')}
 :root{--gr:linear-gradient(135deg,#7c5cff,#ff7ab8);--acc2:#ff7ab8;--bg:#fff7f0;--card:#fff;--tx:#2a2140;--mu:#7a7190;--pr:#7c5cff;--ok:#16a870;--ko:#f0556b;--bl:#3b8cf0;--bd:#f1e6e0;--sh:#7c5cff14;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--card:#1a212c;--tx:#e8ecf3;--mu:#98a2b3;--ok:#43c47a;--ko:#f06b6b;--bl:#5aa0f5;--bd:#2a3342;--sh:#0006}}
 :root[data-theme="dark"]{--bg:#10141b;--card:#1a212c;--tx:#e8ecf3;--mu:#98a2b3;--ok:#43c47a;--ko:#f06b6b;--bl:#5aa0f5;--bd:#2a3342;--sh:#0006}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
-body{background:var(--bg);margin:0;color:var(--tx);font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));
+body{background:var(--bg);margin:0;color:var(--tx);font:400 16px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));
  background:linear-gradient(180deg,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 260px),var(--bg);min-height:100vh}
 body.nonav{padding-bottom:0}
 main{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px}
@@ -71,3 +74,43 @@ td.n{white-space:nowrap}tr.fest td{color:#e11d2e;font-weight:600}
 .full .em{font-size:64px}.full p{margin:0}
 @media print{body{background:#fff;color:#000;padding:0}main>*:not(#stampa),nav,.toast,.modal{display:none!important}#stampa{display:block!important}#stampa table{font-size:11px}}
 #stampa{display:none}
+
+/* ===== Material 3 (stesso aspetto dell'app Android) ===== */
+:root{--card:#e6e1e8;--bd:#cac4d0;--tx:#1d1b20;--mu:#49454f;--onpr:#fff;--nav:#f3edf7;--pill:#e8def7;--ol:#79747e;--sh:transparent}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141218;--card:#36343b;--tx:#e6e0e9;--mu:#cac4d0;--bd:#49454f;--ol:#938f99;--nav:#211f26;--pill:#4a4458;--onpr:#381e72;--sh:transparent}}
+:root[data-theme="dark"]{--bg:#141218;--card:#36343b;--tx:#e6e0e9;--mu:#cac4d0;--bd:#49454f;--ol:#938f99;--nav:#211f26;--pill:#4a4458;--onpr:#381e72;--sh:transparent}
+body{background:var(--bg)}
+h1{font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2{font-size:20px;font-weight:500}h3{font-weight:500}
+.card{border:0;box-shadow:none}
+button{background:var(--pr);color:var(--onpr);border-radius:999px;min-height:40px;padding:10px 24px;font-weight:500;letter-spacing:.1px;transition:filter .15s}
+button:active{filter:brightness(.9)}
+button.sec{background:transparent;color:var(--pr);border:1px solid var(--ol)}
+button.link{background:none;border:0;padding:8px 12px}
+button.del{border:1px solid var(--ol);color:var(--ko)}
+.cta{border-radius:999px;font-size:16px;padding:14px 24px;box-shadow:none;background:var(--pr)}
+input,select,textarea{background:transparent;border:1px solid var(--ol);border-radius:4px;padding:12px 14px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pr);outline-offset:-2px;border-color:var(--pr)}
+label{font-size:12px;color:var(--mu);letter-spacing:.4px}
+nav{background:var(--nav);border:0;border-radius:0;box-shadow:none;padding-top:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--mu);font-size:12px;font-weight:500;padding:0 2px;border-radius:0;min-height:0}
+nav button svg{width:24px;height:24px;box-sizing:content-box;padding:4px 20px;border-radius:16px;margin:0 auto 4px;transform:none!important;transition:background .2s}
+nav button.on{color:var(--tx)}nav button.on svg{background:var(--pill);color:var(--tx)}
+.hero{background:linear-gradient(135deg,#875ef9,#f878bc);box-shadow:none;border-radius:28px}
+.chips label{border:1px solid var(--ol);border-radius:8px;padding:6px 12px;font-size:14px;color:var(--mu);letter-spacing:0}
+.chips label:has(input:checked){background:var(--pill);color:var(--tx);border-color:transparent}
+.chips input[type=checkbox],.chips input[type=radio]{display:none}
+.dots{display:flex;gap:14px;margin:6px 0 12px}.dots button{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}
+.dots button.on{border-color:var(--tx);box-shadow:inset 0 0 0 3px var(--card)}
+.sheet{background:var(--bg);border-radius:28px 28px 0 0}.modal.centro .sheet{background:var(--nav);border-radius:28px;padding:24px}
+.dlg-bt{flex-direction:row-reverse;justify-content:flex-start;flex-wrap:wrap}.dlg-bt button{width:auto;background:none;color:var(--pr);padding:10px 12px}
+.d{border-radius:12px;border:0;background:var(--card)}
+.bar{border:0;background:var(--pill)}.bar i{background:var(--pr)}
+.caffe{background:#fff1cc}
+.chips label.sel{background:var(--pill);color:var(--tx);border-color:transparent}.chips label[data-pick]{cursor:pointer;border-radius:8px}
+label.ck{justify-content:space-between;flex-direction:row-reverse;font-size:16px;color:var(--tx);letter-spacing:0;padding:6px 0}
+label.ck input[type=checkbox]{-webkit-appearance:none;appearance:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--ol);background:var(--card);position:relative;margin:0;flex:none;transition:.2s}
+label.ck input[type=checkbox]::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--ol);transition:.2s}
+label.ck input[type=checkbox]:checked{background:var(--pr);border-color:var(--pr)}
+label.ck input[type=checkbox]:checked::after{left:24px;top:2px;width:24px;height:24px;background:var(--onpr);top:2px}
+.banner{background:var(--card);border:0}.banner.warn{background:#f5a52433}
