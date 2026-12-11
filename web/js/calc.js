@@ -97,7 +97,11 @@ export function ferieSpettanti(p) {
   const base = p.menoDi3Anni ? 30 : 32;
   return Math.round(base * quota(p) * mesiServizio(p) / 12);
 }
-export const festSoppresse = p => Math.round((p.festSoppresse ?? 4) * quota(p));
+/** Festività soppresse: 4 giorni l'anno (1 ogni 3 mesi di servizio per i contratti a termine); part-time verticale riproporzionato; si arrotonda al giorno intero. */
+export const festSoppresse = p => {
+  const base = (p.festSoppresse ?? 4) * (p.determinato ? mesiServizio(p) / 12 : 1);
+  return Math.floor(base * quota(p) + 0.5);
+};
 /** Con la settimana articolata su 5 giorni il sesto giorno è lavorativo: ogni giorno di ferie vale 1,2. */
 export const fattoreFerie = p => ((p.tipoOrario === 'pieno' || p.tipoOrario === 'orizz') && p.giorni === 5) ? 1.2 : 1;
 export const abilitato = (p, t) => t === 'FAM' ? p.fam : (t === 'P104' || t === 'P104H') ? p.f104 : t === 'CONG' ? p.cong : true;

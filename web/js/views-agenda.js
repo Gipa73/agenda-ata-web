@@ -46,6 +46,8 @@ const maxOre = (t, att) => ['P104', 'P104H', 'RIPOSI'].includes(t) ? 2 : t === '
 const suggerimento = t => ({
   ASSEMBLEA: 'In servizio vale come servizio (nessun recupero); fuori orario la partecipazione è libera e non dà recupero.',
   FORMAZIONE: 'In orario di servizio nessun debito o credito; fuori orario le ore sono lavoro effettivo e spetta il recupero. Se hai timbrato tutta la giornata, non inserire le ore in orario: sono già contate.',
+  CONG: 'Dal 1° gennaio 2026 il congedo parentale spetta fino ai 14 anni del figlio (prima 12). I primi 30 giorni sono retribuiti al 100% (CCNL), poi indennità secondo le regole vigenti: verifica con la segreteria.',
+  MALFIGLIO: 'Dal 2026 l’età del figlio sale a 14 anni: verifica con la segreteria giorni e retribuzione.',
   DONAZIONE: 'Giornata intera di permesso retribuito il giorno della donazione (L. 219/2005, art. 8). Conserva il certificato del centro trasfusionale.',
   PBREVE: 'Massimo metà dell’orario giornaliero e 36 ore nell’anno scolastico; da recuperare di norma entro due mesi, d’accordo con il DSGA.',
   SCIOPERO: 'Nessun debito orario per le ore o il giorno di sciopero. L’eventuale trattenuta in busta paga la calcola la scuola.',

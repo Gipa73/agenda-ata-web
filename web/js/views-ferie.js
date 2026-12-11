@@ -39,7 +39,7 @@ export function ferie() {
     ${p.determinato ? `<div class="mu sm">Contratto a termine: ${C.mesiServizio(p)} mesi di servizio (le frazioni oltre 15 giorni contano come mese intero), ferie in dodicesimi.</div>` : ''}
   </div>${sc}
   ${cardSimulatore()}
-  <div class="card"><h2>Festività soppresse</h2><b>${C.festSoppresse(p) - C.contaFestSoppresse(m, y)} rimanenti su ${C.festSoppresse(p)}</b></div>
+  <div class="card"><h2>Festività soppresse</h2><b>${C.festSoppresse(p) - C.contaFestSoppresse(m, y)} rimanenti su ${C.festSoppresse(p)}</b><div class="mu sm">Massimo 4 l’anno (1 ogni 3 mesi di servizio per i contratti a termine); part-time verticale in proporzione ai giorni lavorati.</div></div>
   <div class="card"><h2>Permessi e assenze ${y}</h2><div class="lista">
     <div><span>Permessi motivi personali/familiari</span><b>${perm}${p.permMax ? ' / ' + p.permMax : ''} gg</b></div>
     <div><span>Malattia</span><b>${C.conta(m, 'MALATTIA', y)} gg</b></div>

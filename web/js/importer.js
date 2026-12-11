@@ -109,10 +109,17 @@ function oreDa(testo, chiave) {
 }
 /** attesi(Date) -> secondi attesi nel giorno. */
 export function parsePortale(testo, attesi) {
-  const avvisi = [], giorni = new Map(), descr = {};
+  const avvisi = [], giorni = new Map(), descr = {}, errate = new Map();
+  let inErrate = false;
   for (const l of String(testo).split(/\r?\n/)) {
-    if (l.toLowerCase().includes('report timbrature errate')) break;
+    if (l.toLowerCase().includes('report timbrature errate')) inErrate = true;
     const m = riga.exec(l.trim()); if (!m) continue;
+    if (inErrate) {   // elenco in fondo al file: sono le stesse timbrature sbagliate della cronologia, non nuove
+      const dd = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`, t = m[4].split(':'), oo = `${pad(+t[0])}:${t[1]}:${t[2] || '00'}`, low2 = m[5].trim().toLowerCase();
+      if (!errate.has(dd)) errate.set(dd, []);
+      errate.get(dd).push([oo, low2.startsWith('entrata') ? 'entrata' : low2.startsWith('uscita') ? 'uscita' : 'timbratura']);
+      continue;
+    }
     const d = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`, t = m[4].split(':'), o = `${pad(+t[0])}:${t[1]}:${t[2] || '00'}`, resto = m[5].trim(), low = resto.toLowerCase();
     if (!giorni.has(d)) giorni.set(d, { punti: [], assenza: null, durata: 0 });
     const g = giorni.get(d);
@@ -120,16 +127,20 @@ export function parsePortale(testo, attesi) {
     else if (low.startsWith('uscita')) g.punti.push([o, false]);
     else { g.assenza = tipoAssenza(low); g.durata = sec(o); descr[d] = resto; }
   }
-  const out = [];
+  const out = [], rientri = [];
   for (const d of [...giorni.keys()].sort()) {
     const g = giorni.get(d), data = parseIso(d); if (isNaN(data)) continue;
     const et = `${pad(data.getDate())}/${pad(data.getMonth() + 1)}`, ints = [];
+    const sbagl = errate.get(d) || [], ePunti = new Set(sbagl.map(x => x[0]));
     for (const [o, entrata] of [...g.punti].sort((a, b) => a[0].localeCompare(b[0]))) {
       if (entrata) ints.push([o, '']);
       else if (ints.length && !ints[ints.length - 1][1]) ints[ints.length - 1][1] = o;
-      else avvisi.push(`${et}: uscita alle ${o} senza entrata (giorno non importato, aggiungilo a mano)`);
+      else avvisi.push(`${et}: uscita alle ${o} senza entrata (segnalata dal portale come errata): controlla la giornata`);
     }
-    if (ints.some(i => !i[1])) avvisi.push(`${et}: entrata senza uscita`);
+    if (ints.some(i => !i[1])) avvisi.push(`${et}: entrata senza uscita (segnalata dal portale come errata): controlla la giornata`);
+    const notaErr = sbagl.length ? 'Timbratura errata del portale: ' + sbagl.map(x => `${x[1]} ${x[0].slice(0, 5)}`).join(', ') : '';
+    // la timbratura errata non va conteggiata come orario: si toglie dagli intervalli e si lascia una nota
+    for (let i = ints.length - 1; i >= 0; i--) if (!ints[i][1] && ePunti.has(ints[i][0])) ints.splice(i, 1);
     const ass = g.assenza;
     if (ass) {
       let tipo = ass, ore = 0;
@@ -138,9 +149,11 @@ export function parsePortale(testo, attesi) {
       if (ass === 'P104' && att > 0 && g.durata < att - 60) { tipo = 'P104H'; ore = g.durata / 3600; }
       if (ORE_SERVIZIO.has(ass) || LAVORO.has(ass) || ass === 'PBREVE') ore = g.durata / 3600;
       out.push(G(d, tipo, serializza(ints), ore, ass === 'PERMESSO' ? (descr[d] || '').slice(0, 60) : ''));
-    } else if (ints.length) out.push(G(d, 'PRESENZA', serializza(ints)));
+    } else if (ints.length || notaErr) out.push(G(d, 'PRESENZA', serializza(ints), 0, notaErr));
+    if (ints.length >= 2 && !ass) rientri.push(`${et} (${fh(ints.reduce((x, i) => x + (i[1] ? sec(i[1]) - sec(i[0]) : 0), 0))})`);
   }
   const confronto = [], p104 = oreDa(testo, 'Permessi L. 104');
+  if (rientri.length) confronto.push(`🔁 Rientri pomeridiani (due o più entrate nel giorno): ${rientri.join(', ')}. La pausa non è conteggiata; le ore oltre l’orario previsto vanno in credito.`);
   if (p104 !== null) {
     const app = out.reduce((s, g) => s + (g.tipo === 'P104' ? attesi(parseIso(g.data)) : g.tipo === 'P104H' ? Math.trunc(g.ore104 * 3600) : 0), 0);
     confronto.push(Math.abs(app - p104) <= 60 ? `✅ Permessi L. 104: ${fh(app)}, come il portale` : `⚠️ Permessi L. 104: il portale indica ${fh(p104)}, importati ${fh(app)}`);

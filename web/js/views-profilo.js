@@ -70,7 +70,7 @@ export function profilo(primo = false) {
   <div class="card"><h2>Permessi e familiari</h2>
     ${sw('f-fam', 'Ferie per motivi familiari/personali (6 giorni)', p.fam)}${num('f-fammax', 'Giorni massimi', p.famMax)}
     ${num('f-permmax', 'Permessi personali retribuiti (giorni all’anno scolastico)', p.permMax)}
-    ${sw('f-104', 'Permessi L. 104', p.f104)}${sw('f-cong', 'Congedo parentale', p.cong)}${num('f-congmax', 'Giorni di congedo per figlio', p.congMax)}
+    ${sw('f-104', 'Permessi L. 104', p.f104)}${sw('f-cong', 'Congedo parentale (figli fino a 14 anni)', p.cong)}${num('f-congmax', 'Giorni di congedo per figlio', p.congMax)}
     ${campo('f-figli', 'Figli (nomi separati da virgola)', p.figli)}</div>
   <div class="card"><h2>Avvisi nell’app</h2><p class="mu sm">Su iPhone un sito installato non può inviare notifiche ad app chiusa: gli avvisi compaiono in Home quando apri l’app.</p>
     ${sw('f-rem', 'Mostra gli avvisi di ingresso e uscita', p.rem)}
