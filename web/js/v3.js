@@ -2,6 +2,7 @@
 import { S, setP, importaGiornate } from './store.js';
 import { iso, oggi, mk, fmtData, giorniStr, num, fh, daysInMonth } from './util.js';
 import * as C from './calc.js';
+import { intervalli } from './model.js';
 import * as F from './festivi.js';
 import { FIREBASE, VERSIONE } from './config.js';
 import * as SY from './sync.js';
@@ -95,4 +96,40 @@ on('condividiRiepilogo', async () => {
   const p = S.p, { y, m } = N, sm = C.fmt(C.saldoMese(p, S.m, y, m)), nm = [p.nome, p.cognome].filter(Boolean).join(' ');
   const testo = `Riepilogo ${String(m).padStart(2, '0')}/${y} – ${nm}\nSaldo del mese: ${sm}\nBanca ore: ${C.fmt(C.bancaOre(p, S.m, true))}`;
   try { if (navigator.share) { await navigator.share({ title: 'Riepilogo mensile', text: testo }); return; } await navigator.clipboard.writeText(testo); toast('Riepilogo copiato'); } catch (e) { }
+});
+
+// ---------------- novità 3.1: uscita mancante, scadenze in Home, richiesta di recupero
+export function giorniSenzaUscita() {
+  const od = oggi(), out = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(od.getFullYear(), od.getMonth(), od.getDate() - i, 12), g = S.m[iso(d)];
+    if (g && g.tipo === 'PRESENZA' && intervalli(g).some(x => x[0] && !x[1])) out.push(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}
+export const cardMancanti = () => { const l = giorniSenzaUscita(); return l.length ? `<div class="card click" data-a="vai" data-v="agenda"><h2>⏳ Uscita mancante</h2><div class="mu">Manca la timbratura di uscita il ${l.join(', ')}. Tocca per correggere nell’Agenda.</div></div>` : ''; };
+
+export function scadenzeIncombenti() {
+  const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), out = [];
+  const res = Number(p.residue) || 0;
+  if (res > 0) {
+    let sc = C.scadenzaResidue(p, y); if (sc < od) sc = C.scadenzaResidue(p, y + 1);
+    const gg = Math.ceil((sc - od) / 864e5);
+    if (gg <= 120) out.push(`🏖️ ${num(res)} giorni di ferie dell’anno precedente da usare entro il ${fmtData(sc)} (tra ${gg} giorni)`);
+  }
+  const fs = C.festSoppresse(p) - C.contaFestSoppresse(m, y);
+  if (fs > 0 && od.getMonth() >= 8) out.push(`🗓️ ${fs} ${fs === 1 ? 'giorno' : 'giorni'} di festività soppresse non goduti nel ${y}`);
+  if (p.f104) {
+    const n = C.conta(m, 'P104', y, od.getMonth() + 1), h104 = C.ore104Mese(m, y, od.getMonth() + 1);
+    if (n || h104) out.push(`♿ Permessi L. 104 questo mese: ${n} ${n === 1 ? 'giorno' : 'giorni'}${h104 ? ' + ' + fh(Math.round(h104 * 3600)) : ''} (massimo 3 giorni, o 36 ore)`);
+  }
+  return out;
+}
+export const cardScadenze = () => { const l = scadenzeIncombenti(); return l.length ? `<div class="card click" data-a="vai" data-v="ferie"><h2>📅 Cosa rischi di perdere</h2>${l.map(a => `<div class="mu">${h(a)}</div>`).join('')}</div>` : ''; };
+
+on('richiestaRecupero', async () => {
+  const p = S.p, banca = C.bancaOre(p, S.m, true), nm = [p.nome, p.cognome].filter(Boolean).join(' ') || '[nome e cognome]';
+  const da = banca < 0 ? C.fmt(-banca).replace(/^[+−-]/, '') : '[ore]';
+  const testo = `Al Dirigente Scolastico\n${p.scuola || ''}\n\nOggetto: richiesta di recupero ore\n\nIl/La sottoscritto/a ${nm}, in servizio come collaboratore scolastico, chiede di poter recuperare ${da} di ore da recuperare${banca < 0 ? '' : ' (indicare)'} nel giorno ____/____/______ dalle ore ______ alle ore ______.\n\nSi ringrazia.\n${fmtData(oggi())}\n\nFirma ______________________`;
+  try { if (navigator.share) { await navigator.share({ title: 'Richiesta di recupero ore', text: testo }); return; } await navigator.clipboard.writeText(testo); toast('Richiesta copiata: incollala dove vuoi'); } catch (e) { }
 });

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Agenda ATA – Statistiche</title>
+<style>
+:root{--bg:#fff7f0;--card:#fff;--tx:#1d1b20;--mu:#6b6573;--pr:#7c5cff;--bd:#e6e1e8;--ok:#16a870;--ko:#d93a4a}
+@media(prefers-color-scheme:dark){:root{--bg:#141218;--card:#211f26;--tx:#e8e3ee;--mu:#a9a3b3;--bd:#36343b;--pr:#a894ff}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:16px;max-width:900px;margin:auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kpi div{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}
+.kpi b{display:block;font-size:26px;color:var(--pr)}.kpi span{font-size:12px;color:var(--mu)}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar i{display:block;height:14px;border-radius:7px;background:var(--pr);min-width:2px}.bar .n{min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .v{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.bar .t{flex:1}input,button{font:inherit;padding:10px 14px;border-radius:24px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}button{background:var(--pr);color:#fff;border:0;cursor:pointer}
+svg{width:100%;height:auto}.err{color:var(--ko)}.ok{color:var(--ok)}
+</style></head><body>
+<h1>📊 Agenda ATA – Statistiche</h1><div class="mu" id="agg">Caricamento…</div>
+<div class="kpi" id="kpi"></div>
+<div class="card"><h2>⬇️ Scaricamenti dell’APK (GitHub)</h2><div id="dl" class="mu">…</div></div>
+<div id="uso"><div class="card"><h2>👥 Utilizzo dell’app</h2>
+ <p class="mu">Questi numeri arrivano dal foglio delle statistiche e sono protetti: inserisci la parola segreta di lettura (quella scritta nello script, <code>CHIAVE_LETTURA</code>). Resta solo su questo dispositivo.</p>
+ <input id="chiave" type="password" placeholder="Parola segreta di lettura" autocomplete="off"> <button id="vai">Mostra</button> <button id="esci" style="display:none;background:var(--mu)">Dimentica</button><div id="eu" class="err mu"></div></div></div>
+<p class="mu" style="text-align:center">© 2026 Papa Gianpaolo. Tutti i diritti riservati.</p>
+<script>
+const REPO='Gipa73/Agenda-ATA-download';
+const SCRIPT='https://script.google.com/macros/s/AKfycbz-VV0cdYH8hqVRJkAURHXS67-aVeVK4nhthq7PnQhanR70Uvp7V0DjyHxsZG8u52J9tw/exec';
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kpi=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+const barre=(righe,fmt=x=>x)=>{const m=Math.max(1,...righe.map(r=>r[1]));return righe.map(r=>`<div class="bar"><span class="n" title="${esc(r[0])}">${esc(r[0])}</span><span class="t"><i style="width:${Math.max(1,r[1]/m*100)}%"></i></span><span class="v">${fmt(r[1])}</span></div>`).join('')||'<div class="mu">Nessun dato</div>'};
+function linea(serie,col='var(--pr)'){ if(serie.length<2)return '<div class="mu">Dati insufficienti</div>'; const W=600,H=160,P=24,m=Math.max(1,...serie.map(s=>s[1])),
+ pts=serie.map((s,i)=>[P+i*(W-2*P)/(serie.length-1),H-P-(s[1]/m)*(H-2*P)]);
+ return `<svg viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/><text x="${P}" y="14" font-size="11" fill="currentColor" opacity=".6">max ${m}</text><text x="${P}" y="${H-4}" font-size="11" fill="currentColor" opacity=".6">${serie[0][0]}</text><text x="${W-P}" y="${H-4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${serie[serie.length-1][0]}</text></svg>`;}
+const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+async function scaricamenti(){
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`);if(!r.ok)throw new Error('GitHub '+r.status);const rel=await r.json();
+   const righe=rel.map(x=>({tag:x.tag_name||x.name,data:(x.published_at||'').slice(0,10),n:(x.assets||[]).filter(a=>/\.apk$/i.test(a.name)).reduce((s,a)=>s+a.download_count,0)}));
+   const tot=righe.reduce((s,x)=>s+x.n,0), ultima=righe[0];
+   $('dl').innerHTML=`<div class="kpi" style="margin-bottom:10px">${kpi(tot,'scaricamenti totali')}${ultima?kpi(ultima.n,'ultima release ('+esc(ultima.tag)+')'):''}${kpi(righe.length,'release pubblicate')}</div>`+barre(righe.map(x=>[`${x.tag} · ${x.data}`,x.n]))+'<p class="mu">Conta i download del file .apk da GitHub (anche i ripetuti dello stesso telefono).</p>';
+   $('kpi').insertAdjacentHTML('afterbegin',kpi(tot,'download APK'));
+   return righe;
+  }catch(e){$('dl').innerHTML='<span class="err">Non riesco a leggere GitHub ('+esc(e.message)+'). Riprova tra poco.</span>';return []}
+}
+function mostraUso(d,righe){
+  const ult=Object.keys(d.versioni).filter(v=>/^\d/.test(v)).sort(vcmp).pop(), su=ult?d.versioni[ult]:0, pct=d.totale?Math.round(su/d.totale*100):0;
+  $('kpi').insertAdjacentHTML('beforeend',kpi(d.totale,'installazioni')+kpi(d.attivi1,'attivi oggi')+kpi(d.attivi7,'attivi 7 giorni')+kpi(d.attivi30,'attivi 30 giorni')+kpi(d.nuovi7,'nuovi 7 giorni')+kpi(d.inattivi30,'non aperte da 30+ gg'));
+  const vs=Object.entries(d.versioni).sort((a,b)=>vcmp(b[0],a[0])), sis=Object.entries(d.sistemi).sort((a,b)=>b[1]-a[1]);
+  $('uso').innerHTML=`<div class="card"><h2>🆕 Versioni in uso</h2>${barre(vs)}<p class="mu">${ult?`Versione più recente vista: <b>${esc(ult)}</b> (${pct}% delle installazioni). `:''}Chi non ha ancora aggiornato compare nelle versioni più basse.</p></div>
+  <div class="card"><h2>📱 Sistemi</h2>${barre(sis)}</div>
+  <div class="card"><h2>📈 Aperture al giorno (ultimi ${d.giorni.length} giorni)</h2>${linea(d.giorni.map(g=>[g[0].slice(5),g[1]]))}</div>
+  <div class="card"><h2>🌱 Nuove installazioni al giorno</h2>${linea(d.giorni.map(g=>[g[0].slice(5),g[2]]),'var(--ok)')}</div>
+  <div class="card"><h2>📦 Installazioni totali</h2>${linea(d.giorni.map(g=>[g[0].slice(5),g[3]]),'var(--mu)')}</div>`;
+  $('agg').textContent='Aggiornato '+new Date(d.aggiornato).toLocaleString('it-IT');
+}
+async function usa(chiave){
+  $('eu').textContent='Caricamento…';
+  try{const r=await fetch(SCRIPT+'?riepilogo=1&l='+encodeURIComponent(chiave));const d=await r.json();
+   if(d.stato!=='ok'){$('eu').textContent=d.stato==='non-autorizzato'?'Parola segreta errata (o ancora quella di esempio nello script).':'Risposta non valida dallo script.';localStorage.removeItem('ata.sl');return}
+   localStorage.setItem('ata.sl',chiave);mostraUso(d);
+  }catch(e){$('eu').textContent='Non riesco a leggere il foglio: controlla che lo script sia pubblicato come App web (accesso: Chiunque) e aggiornato alla versione 4.'}
+}
+$('vai').onclick=()=>{const c=$('chiave').value.trim();if(c)usa(c)};
+$('chiave').onkeydown=e=>{if(e.key==='Enter')$('vai').click()};
+scaricamenti().then(()=>{if(!$('agg').textContent||$('agg').textContent==='Caricamento…')$('agg').textContent='Scaricamenti letti da GitHub';const s=localStorage.getItem('ata.sl');if(s)usa(s)});
+</script></body></html>

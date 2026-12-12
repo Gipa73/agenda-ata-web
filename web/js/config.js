@@ -1,5 +1,5 @@
 // Impostazioni della versione web (le stesse dell'app Android).
-export const VERSIONE = '3.0';
+export const VERSIONE = '3.1';
 export const EMAIL = 'gipa73w@gmail.com';
 export const PAYPAL = 'https://paypal.me/gipa73';
 export const REVOLUT = 'https://revolut.me/gianpaolo_p73';

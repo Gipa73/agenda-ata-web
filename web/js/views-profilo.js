@@ -1,6 +1,6 @@
 import { S, setP, importaGiornate, resetGiornate, salvaE, salvaP } from './store.js';
 import { iso, oggi, parseNum, nt, hms, dec, pad, GG } from './util.js';
-import { profiloVuoto } from './model.js';
+import { profiloVuoto, labelTipo, TIPI } from './model.js';
 import { cardSync, applicaCalendario } from './v3.js';
 import { h, on, opts, val, chk, modal, toast, conferma, chiediPassword, scarica, apri, applicaTema, TEMI, dialogo } from './ui.js';
 import { N } from './nav.js';
@@ -136,7 +136,7 @@ export async function leggiScelto(file, password = null) {
       pdf: buf => { esito.textContent = 'È una scansione: la leggo con il riconoscimento del testo (può richiedere qualche istante)…'; return testoDaPdfScansionato(buf, prog); },
       img: f => testoDaImmagine(f, prog)
     };
-    const r = await IM.leggiFile(file, { attesi: d => C.attesi(S.p, d), pdfjs, password, ocr });
+    const r = await IM.leggiFile(file, { attesi: d => C.attesi(S.p, d), pdfjs, password, ocr, mappa: S.p.mappaCausali || {} });
     const completo = r.testo ? IM.backupCompleto(r.testo) : null;
     if (!r.giornate.length && !completo) { esito.textContent = r.avvisi[0] || 'Non ho trovato giornate nel file: serve il PDF del portale presenze (anche scansionato), una foto/screenshot oppure righe con data e orari.'; return; }
     esito.textContent = '';
@@ -152,8 +152,13 @@ export async function leggiScelto(file, password = null) {
 }
 function mostraAnteprima(r, completo) {
   const g = r.giornate, giorni = g.map(x => x.data).sort();
+  const cambi = g.filter(x => S.m[x.data] && S.m[x.data].tipo !== x.tipo);
+  const sconosc = r.sconosciute || [];
+  const optTipi = (sel = 'ASSENZA') => Object.entries(TIPI).filter(([k]) => k !== 'PRESENZA' && k !== 'FESTIVO').map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${h(v)}</option>`).join('');
   const m = modal(`<h2>Importare ${g.length} giornate?</h2>
-    <p class="mu">${g.length ? `Dal ${giorni[0].split('-').reverse().join('/')} al ${giorni[giorni.length - 1].split('-').reverse().join('/')}.` : ''} Le giornate già presenti negli stessi giorni vengono aggiornate; le note restano.</p>
+    <p class="mu">${g.length ? `Dal ${giorni[0].split('-').reverse().join('/')} al ${giorni[giorni.length - 1].split('-').reverse().join('/')}.` : ''} Le giornate già presenti negli stessi giorni vengono aggiornate, anche nella causale (vale quella del portale); le note restano.</p>
+    ${sconosc.length ? `<div class="card"><b>❓ Causali nuove del portale</b><div class="mu sm">Dimmi di che tipo sono: la prossima volta le riconosco da sola.</div>${sconosc.map((c, i) => `<div class="sm" style="margin-top:6px">«${h(c.descr)}» (${c.date.length} gg)</div><select data-sc="${i}">${optTipi()}</select>`).join('')}</div>` : ''}
+    ${cambi.length ? `<div class="card"><b>🔄 Causale diversa da quella inserita</b><div class="mu sm">Togli la spunta per tenere la tua.</div>${cambi.map(x => `<label class="ck"><input type="checkbox" data-cd="${x.data}" checked>${x.data.split('-').reverse().slice(0, 2).join('/')}: ${h(labelTipo(S.m[x.data].tipo))} → ${h(labelTipo(x.tipo))}</label>`).join('')}</div>` : ''}
     ${r.confronto.map(c => `<div class="sm">${h(c)}</div>`).join('')}
     ${r.avvisi.length ? `<div class="mu sm" style="margin-top:6px">${r.avvisi.slice(0, 6).map(a => '⚠️ ' + h(a)).join('<br>')}</div>` : ''}
     ${completo ? '<label class="ck"><input type="checkbox" id="i-prof" checked>Ripristina anche profilo, turni, appuntamenti, contratti e attestati</label>' : ''}
@@ -164,7 +169,12 @@ function mostraAnteprima(r, completo) {
       const { idInstallazione, consensoStatistiche, ultimoPing, primoAvvio, ...resto } = completo.profilo;
       setP(resto);
     }
-    importaGiornate(g); m.close(); toast(`Importate ${g.length} giornate`); applicaTema(S.p); N.render();
+    const mappa = { ...(S.p.mappaCausali || {}) };
+    sconosc.forEach((c, i) => { const t = m.$(`[data-sc="${i}"]`).value; mappa[IM.chiaveCausale(c.descr)] = t; c.date.forEach(d => { const x = g.find(y => y.data === d); if (x) x.tipo = t; }); });
+    if (sconosc.length) setP({ mappaCausali: mappa });
+    const tieni = new Set([...m.el.querySelectorAll('[data-cd]')].filter(i => !i.checked).map(i => i.dataset.cd));
+    const da = g.filter(x => !tieni.has(x.data));
+    importaGiornate(da); m.close(); toast(`Importate ${da.length} giornate`); applicaTema(S.p); N.render();
   };
 }
 on('backup', async () => {

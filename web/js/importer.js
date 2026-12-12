@@ -108,8 +108,9 @@ function oreDa(testo, chiave) {
   return null;
 }
 /** attesi(Date) -> secondi attesi nel giorno. */
-export function parsePortale(testo, attesi) {
-  const avvisi = [], giorni = new Map(), descr = {}, errate = new Map();
+export const chiaveCausale = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export function parsePortale(testo, attesi, mappa = {}) {
+  const sconosciute = new Map(), avvisi = [], giorni = new Map(), descr = {}, errate = new Map();
   let inErrate = false;
   for (const l of String(testo).split(/\r?\n/)) {
     if (l.toLowerCase().includes('report timbrature errate')) inErrate = true;
@@ -120,12 +121,18 @@ export function parsePortale(testo, attesi) {
       errate.get(dd).push([oo, low2.startsWith('entrata') ? 'entrata' : low2.startsWith('uscita') ? 'uscita' : 'timbratura']);
       continue;
     }
-    const d = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`, t = m[4].split(':'), o = `${pad(+t[0])}:${t[1]}:${t[2] || '00'}`, resto = m[5].trim(), low = resto.toLowerCase();
+    const d = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`, t = m[4].split(':'), o = `${pad(+t[0])}:${t[1]}:${t[2] || '00'}`, resto = m[5].trim().replace(/^(?:(?:\d{1,2}:\d{2}(?::\d{2})?|-)\s+)+/, ''), low = resto.toLowerCase();   // nuovo formato: colonna "Tot gg" (ore del giorno) tra l'ora e la causale
     if (!giorni.has(d)) giorni.set(d, { punti: [], assenza: null, durata: 0 });
     const g = giorni.get(d);
     if (low.startsWith('entrata')) g.punti.push([o, true]);
     else if (low.startsWith('uscita')) g.punti.push([o, false]);
-    else { g.assenza = tipoAssenza(low); g.durata = sec(o); descr[d] = resto; }
+    else {
+      let t = mappa[chiaveCausale(resto)] || tipoAssenza(low);
+      if (t === 'ASSENZA' && !low.includes('assenza') && !mappa[chiaveCausale(resto)] && !festa(parseIso(d))) {   // causale mai vista: la si chiede all'utente
+        const k = chiaveCausale(resto); if (!sconosciute.has(k)) sconosciute.set(k, { descr: resto, date: [] }); sconosciute.get(k).date.push(d);
+      }
+      g.assenza = t; g.durata = sec(o); descr[d] = resto;
+    }
   }
   const out = [], rientri = [];
   for (const d of [...giorni.keys()].sort()) {
@@ -165,7 +172,21 @@ export function parsePortale(testo, attesi) {
     confronto.push(inaff ? `ℹ️ Il portale segnala timbrature errate: il suo totale ore non è confrontabile (importate ${fh(app)})`
       : Math.abs(app - lavP) <= 60 ? `✅ Ore lavorate: ${fh(app)}, come il portale` : `⚠️ Ore lavorate: il portale indica ${fh(lavP)}, importate ${fh(app)}`);
   }
-  return { giornate: out, avvisi, confronto };
+  // totale del periodo: ore da recuperare / eccedenti come le calcola il portale
+  const per = /dal\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+al\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i.exec(String(testo)), rec = oreDa(testo, 'Totale Ore Da Recuperare'), ecc = oreDa(testo, 'Totale Ore Eccedenti');
+  if (per && (rec !== null || ecc !== null)) {
+    const mp = new Map(out.map(g => [g.data, g])); let netto = 0;
+    for (let d = mk(+per[3], +per[2], +per[1]), fine = mk(+per[6], +per[5], +per[4]); d <= fine; d = mk(d.getFullYear(), d.getMonth() + 1, d.getDate() + 1)) {
+      const att = attesi(d), g = mp.get(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+      if (!g) { netto -= att; continue; }
+      const lav = lavorati(g);
+      netto += g.tipo === 'PRESENZA' ? lav - att : g.tipo === 'ASSENZA' ? -att : g.tipo === 'P104H' ? lav + Math.trunc(g.ore104 * 3600) - att : (lav ? lav - att : 0);
+    }
+    const pf = (rec || 0) - (ecc || 0), ok = Math.abs(netto + pf) <= 60;
+    confronto.push(ok ? `✅ Ore da recuperare/eccedenti: ${netto < 0 ? 'da recuperare ' + fh(-netto) : 'eccedenti ' + fh(netto)}, come il portale`
+      : `⚠️ Recuperi/eccedenze: il portale indica ${pf > 0 ? 'da recuperare ' + fh(pf) : 'eccedenti ' + fh(-pf)}, importate ${netto < 0 ? 'da recuperare ' + fh(-netto) : 'eccedenti ' + fh(netto)}`);
+  }
+  return { giornate: out, avvisi, confronto, sconosciute: [...sconosciute.values()] };
 }
 
 /** Testo del PDF riga per riga (le voci con la stessa quota verticale formano una riga). pdfjs = libreria pdf.js. */
@@ -208,7 +229,7 @@ const AVVISO_OCR = 'Letto con il riconoscimento del testo da una scansione o fot
  * Legge un file scelto dall'utente: PDF del portale (con testo o scansionato), foto/screenshot, CSV/TXT, backup JSON o .ata cifrato.
  * ocr = { pdf(buf) -> testo|null, img(file) -> testo } per i file senza testo. Lancia {codice:'PASSWORD'|'ERRATA'}.
  */
-export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = null }) {
+export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = null, mappa = {} }) {
   if (file.size > LIMITE_FILE) return { giornate: [], avvisi: ['File troppo grande (massimo 25 MB).'], confronto: [] };
   const buf = await file.arrayBuffer(), b = new Uint8Array(buf);
   const finale = (r, daOcr) => {
@@ -222,7 +243,7 @@ export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = nu
     if (!pdfjs) return { giornate: [], avvisi: ['Lettore PDF non disponibile.'], confronto: [] };
     const testo = await testoDaPdf(pdfjs, buf);
     if (testo === null) return { giornate: [], avvisi: [`Il PDF ha troppe pagine (massimo ${LIMITE_PAGINE_PDF}).`], confronto: [] };
-    let r = parsePortale(testo, attesi);
+    let r = parsePortale(testo, attesi, mappa);
     if (r.giornate.length) return finale(r, false);
     const csv = parse(testo);
     if (csv.length) return finale({ giornate: csv, avvisi: [], confronto: [] }, false);
@@ -231,13 +252,13 @@ export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = nu
     if (!ocr) return { giornate: [], avvisi: ['Nel PDF non c’è testo leggibile.'], confronto: [] };
     const t2 = await ocr.pdf(buf);                                  // scansione: riconoscimento del testo sul dispositivo
     if (t2 === null) return { giornate: [], avvisi: [`Il PDF ha troppe pagine (massimo ${LIMITE_PAGINE_PDF}).`], confronto: [] };
-    r = parsePortale(t2, attesi);
+    r = parsePortale(t2, attesi, mappa);
     return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
   }
   if (immagine) {
     if (!ocr) return { giornate: [], avvisi: ['Lettura delle immagini non disponibile.'], confronto: [] };
     const t2 = await ocr.img(file);
-    const r = parsePortale(t2, attesi);
+    const r = parsePortale(t2, attesi, mappa);
     return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
   }
   let t = new TextDecoder('utf-8').decode(b);

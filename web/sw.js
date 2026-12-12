@@ -1,5 +1,5 @@
 // Agenda ATA web: funziona anche senza rete. Per pubblicare una nuova versione cambia VERSIONE_CACHE (e VERSIONE in js/config.js).
-const VERSIONE_CACHE = 'agenda-ata-web-3.0.4';
+const VERSIONE_CACHE = 'agenda-ata-web-3.1.0';
 const FILE = ['./', 'index.html', 'style.css', 'calendario.json', 'js/v3.js', 'js/sync.js', 'vendor/fonts/roboto-400.woff2', 'vendor/fonts/roboto-500.woff2', 'vendor/fonts/roboto-700.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
   'js/app.js', 'js/config.js', 'js/util.js', 'js/model.js', 'js/festivi.js', 'js/calc.js', 'js/turni.js', 'js/contratti.js', 'js/evento.js', 'js/attestati.js',
   'js/appuntamenti.js', 'js/crypto.js', 'js/importer.js', 'js/store.js', 'js/ui.js', 'js/nav.js', 'js/flow.js', 'js/views-home.js', 'js/views-agenda.js',

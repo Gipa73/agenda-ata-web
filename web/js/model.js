@@ -81,6 +81,6 @@ export const profiloVuoto = () => ({
   tema: 'viola', modoScuro: 'auto', mesiAnno: 12, festSoppresse: 4, scadenzaContratto: '30giu', inizioContratto: '', fineContratto: '',
   attestati: '', primoAvvio: '', ultimaData: '', benvenutoVisto: false, versioneVista: '', appuntamenti: '',
   giorniRientro: '', rientroIn: '14:30:00', rientroOut: '17:00:00', turni: '', contributoFatto: false, ultimoInvito: '',
-  patrono: '', oreResidue: 0, contratti: '', consensoStatistiche: '', idInstallazione: '', ultimoPing: '', invitoVersione: ''
+  patrono: '', mappaCausali: {}, oreResidue: 0, contratti: '', consensoStatistiche: '', idInstallazione: '', ultimoPing: '', invitoVersione: ''
 });
 export const sede = p => [p.scuola, p.plesso].filter(x => x && x.trim()).join(' – ');

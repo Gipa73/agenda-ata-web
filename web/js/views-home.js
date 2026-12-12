@@ -1,4 +1,4 @@
-import { cardControlli } from './v3.js';
+import { cardControlli, cardMancanti, cardScadenze } from './v3.js';
 import { S, timbra } from './store.js';
 import { iso, oggi, mk, sec, orario, fh, fmt, fmtC, giorniStr, fmtData, num, pad, parseIso, dec } from './util.js';
 import * as C from './calc.js';
@@ -79,7 +79,9 @@ export function home() {
   <div class="hero"><div class="em">${em}</div><div><div class="hi">${saluto}${p.nome ? ', ' + h(p.nome) : ''}!</div>
     <div class="mu2" style="font-weight:700">${h(EV.testo(p, m, od, piano))}</div><div class="mu2" style="font-size:12px">${msg}</div></div></div>
   ${avviso ? `<div class="banner warn">${avviso}</div>` : ''}
+  ${cardMancanti()}
   ${cardControlli()}
+  ${cardScadenze()}
   ${promemoria.map(a => `<div class="banner warn">🔔 <b>${h(a.titolo)}</b>&nbsp;· ${fmtData(parseIso(a.data))}${a.ora ? ' alle ' + a.ora : ''}${a.luogo ? ' · ' + h(a.luogo) : ''}</div>`).join('')}
   <div class="card"><div class="mu">Oggi · ${od.getDate()} ${['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'][od.getMonth()]} ${od.getFullYear()}</div>
     <div class="ringw"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--bd)" stroke-width="14"/>

@@ -38,3 +38,6 @@ Dall'app: Profilo → Informazioni → "Segnala un problema o un consiglio", opp
 © 2026 Papa Gianpaolo. Tutti i diritti riservati.
 
 - Importa le timbrature dal PDF del portale presenze anche se è una **scansione, una foto o uno screenshot**: il testo viene letto sul telefono e le giornate si caricano da sole (controlla sempre l'anteprima degli orari).
+
+## Pagina statistiche
+`statistiche/` → https://gipa73.github.io/Agenda-ATA-download/statistiche/ (download APK da GitHub; utilizzo e versioni dal foglio statistiche, con parola segreta di lettura).
