@@ -145,7 +145,7 @@ export function parsePortale(testo, attesi, mappa = {}) {
       else avvisi.push(`${et}: uscita alle ${o} senza entrata (segnalata dal portale come errata): controlla la giornata`);
     }
     if (ints.some(i => !i[1])) avvisi.push(`${et}: entrata senza uscita (segnalata dal portale come errata): controlla la giornata`);
-    const notaErr = sbagl.length ? 'Timbratura errata del portale: ' + sbagl.map(x => `${x[1]} ${x[0].slice(0, 5)}`).join(', ') : '';
+    const notaErr = sbagl.length ? 'Timbratura errata del portale: ' + sbagl.map(x => `${x[1]} ${x[0]}`).join(', ') : '';
     // la timbratura errata non va conteggiata come orario: si toglie dagli intervalli e si lascia una nota
     for (let i = ints.length - 1; i >= 0; i--) if (!ints[i][1] && ePunti.has(ints[i][0])) ints.splice(i, 1);
     const ass = g.assenza;
@@ -215,8 +215,8 @@ export function controlliOrari(giornate) {
   for (const g of giornate) {
     const et = `${g.data.slice(8, 10)}/${g.data.slice(5, 7)}`, ints = intervalli(g);
     for (const [e, u] of ints) {
-      if (e && sec(e) < 4 * 3600) out.push(`${et}: entrata alle ${e.slice(0, 5)}, controlla`);
-      if (u && sec(u) <= sec(e)) out.push(`${et}: uscita ${u.slice(0, 5)} non dopo l’entrata ${e.slice(0, 5)}`);
+      if (e && sec(e) < 4 * 3600) out.push(`${et}: entrata alle ${e}, controlla`);
+      if (u && sec(u) <= sec(e)) out.push(`${et}: uscita ${u} non dopo l’entrata ${e}`);
       else if (u && sec(u) - sec(e) > 14 * 3600) out.push(`${et}: oltre 14 ore di fila, controlla`);
     }
     for (let k = 1; k < ints.length; k++) if (ints[k - 1][1] && sec(ints[k][0]) < sec(ints[k - 1][1])) { out.push(`${et}: intervalli sovrapposti`); break; }

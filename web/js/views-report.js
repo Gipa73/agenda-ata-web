@@ -16,7 +16,7 @@ export function righe(p, m, y, mese) {
     if (festa) { out.push({ k: iso(d), cells: [data, gg, 'Giorno festivo', '', '', '', '', festa], fest: true }); continue; }
     if (!g) continue;
     const s = C.saldo(p, d, g);
-    out.push({ k: iso(d), fest: false, cells: [data, gg, labelTipo(g.tipo), intervalli(g).map(x => `${hm(x[0])} - ${x[1] ? hm(x[1]) : '…'}`).join('; '),
+    out.push({ k: iso(d), fest: false, cells: [data, gg, labelTipo(g.tipo), intervalli(g).map(x => `${x[0]} - ${x[1] || "…"}`).join('; '),
       C.lavorati(g) ? fh(C.lavorati(g)) : '', fh(C.attesi(p, d)), s == null ? '' : fmt(s), g.nota || ''] });
   }
   return out;

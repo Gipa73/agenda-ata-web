@@ -9,7 +9,9 @@ export const NOVITA = [
   'Hai l’app Android? Importa tutto (profilo, turni, appuntamenti, contratti, attestati e timbrature)',
   'Sincronizzazione facoltativa e cifrata tra i tuoi dispositivi',
   'Simulatore “cosa succede se” per ferie e recuperi, controlli automatici e novità del calendario',
-  'Turni e timbrature dal PDF, anche scansionato'
+  'Turni e timbrature dal PDF, anche scansionato, con i secondi e il controllo con i totali del portale',
+  'Causali nuove riconosciute, scelta giorno per giorno all’import, avvisi su uscite mancanti e scadenze',
+  'Richiesta di recupero ore pronta da condividere'
 ];
 export const FL = { pag: 0, rifiutato: false, guida: 0, riguarda: false };
 
