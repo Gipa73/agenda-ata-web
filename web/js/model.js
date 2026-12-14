@@ -37,7 +37,7 @@ export const CAUSALI = [
   ['Straordinario autorizzato', ['STRAORDINARIO']], ['Permesso partecipazione esami/concorsi', ['CONCORSI']],
   ['Assenze', ['MALATTIA', 'ASSENZA']], ['Sciopero', ['SCIOPERO']], ['Donazione sangue', ['DONAZIONE']],
   ['Esenzione dal servizio ex art. 1256 c. 2 c.c.', ['ESENZIONE']], ['Visite specialistiche (art. 33)', ['VISITE']],
-  ['Ferie', ['FERIE', 'FAM']], ['Ferie anno precedente', ['FERIE_PREC']],
+  ['Ferie', ['FERIE']], ['Ferie anno precedente', ['FERIE_PREC']],
   ['Congedi', ['CONG', 'MATERNITA', 'PATERNITA', 'MALFIGLIO', 'ADOZIONE', 'RIPOSI', 'VIOLENZA', 'BIENNALE', 'ASPETTATIVA']],
   ['Festività soppresse', ['FEST']], ['Riposo compensativo', ['RECUPERO']]
 ].map(([nome, tipi]) => ({ nome, tipi }));

@@ -69,7 +69,6 @@ export function profilo(primo = false) {
     ${num('f-bancamesi', 'Validità dei crediti orari in mesi (0 = senza scadenza)', p.bancaMesi)}</div>
   ${primo ? '' : `
   <div class="card"><h2>Permessi e familiari</h2>
-    ${sw('f-fam', 'Ferie per motivi familiari/personali (6 giorni)', p.fam)}${num('f-fammax', 'Giorni massimi', p.famMax)}
     ${num('f-permmax', 'Permessi personali retribuiti (giorni all’anno scolastico)', p.permMax)}
     ${sw('f-104', 'Permessi L. 104', p.f104)}${sw('f-cong', 'Congedo parentale (figli fino a 14 anni)', p.cong)}${num('f-congmax', 'Giorni di congedo per figlio', p.congMax)}
     ${campo('f-figli', 'Figli (nomi separati da virgola)', p.figli)}</div>
@@ -103,7 +102,7 @@ on('salvaProfilo', el => {
     residue: Math.max(0, Math.round(n('f-residue', 0))), oreResidue: n('f-oreres', 0), scadResidue: val('f-scadres').trim() || '30/04', bancaMesi: Math.max(0, Math.round(n('f-bancamesi', 0)))
   };
   if (!primo) Object.assign(patch, {
-    emailSegreteria: val('f-email').trim(), fam: chk('f-fam'), famMax: n('f-fammax', 6), permMax: n('f-permmax', 3), f104: chk('f-104'), cong: chk('f-cong'), congMax: n('f-congmax', 10),
+    emailSegreteria: val('f-email').trim(), fam: false, permMax: n('f-permmax', 3), f104: chk('f-104'), cong: chk('f-cong'), congMax: n('f-congmax', 10),
     figli: val('f-figli').trim(), rem: chk('f-rem'), remIn: nt(val('f-remin')) || '07:30:00', remOut: nt(val('f-remout')) || '14:00:00',
     giorniRientro: [...document.querySelectorAll('.f-gr:checked')].map(x => x.value).join(','), rientroIn: nt(val('f-rin')) || '14:30:00', rientroOut: nt(val('f-rout')) || '17:00:00',
     tema: val('f-tema'), modoScuro: val('f-modo')

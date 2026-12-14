@@ -16,7 +16,7 @@ export function ferie() {
     sc = od <= s ? `<div class="banner warn">⏳ Ferie residue (+${num(rf.res)}) da usare entro il ${fmtData(s)}</div>`
       : `<div class="mu sm">Le ferie residue (+${p.residue}) andavano usate entro il ${fmtData(s)}.</div>`;
   }
-  const fam = C.conta(m, 'FAM', y), perm = C.conta(m, 'PERMESSO', y);
+  const perm = C.conta(m, 'PERMESSO', y);
   const brevi = C.permessiBrevi(p, m), oreBrevi = C.oreAnnoScolastico(m, 'PBREVE'), oreAss = C.oreAnnoScolastico(m, 'ASSEMBLEA');
   const cred = p.bancaMesi > 0 ? C.creditiResidui(p, m) : [];
   const nomi = (p.figli || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -44,7 +44,6 @@ export function ferie() {
     <div><span>Permessi motivi personali/familiari</span><b>${perm}${p.permMax ? ' / ' + p.permMax : ''} gg</b></div>
     <div><span>Malattia</span><b>${C.conta(m, 'MALATTIA', y)} gg</b></div>
     <div><span>Riposi compensativi</span><b>${C.conta(m, 'RECUPERO', y)} gg</b></div>
-    ${p.fam ? `<div><span>Ferie per motivi familiari</span><b>${fam} / ${p.famMax} gg</b></div>` : ''}
     ${p.f104 ? `<div><span>Permessi L. 104 (giorni · ore del mese)</span><b>${C.conta(m, 'P104', y)} gg · ${num(C.ore104Mese(m, y, od.getMonth() + 1))} h</b></div>` : ''}
     <div><span>Assemblee sindacali (anno scolastico)</span><b>${num(oreAss)} / 10 h</b></div>
     <div><span>Permessi brevi (anno scolastico)</span><b>${num(oreBrevi)} / 36 h</b></div></div></div>
