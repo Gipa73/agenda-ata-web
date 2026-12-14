@@ -61,9 +61,9 @@ export function toast(msg, ms = 2600) {
 export function scarica(nome, contenuto, mime) {
   const blob = contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: mime });
   const file = new File([blob], nome, { type: mime });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: nome }).catch(() => { }); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  const giu = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: nome }).catch(e => { if (!e || e.name !== 'AbortError') giu(); }); return; }
+  giu();
 }
 export const apri = url => { window.open(url, '_blank', 'noopener'); };
 export const val = (id, r = document) => { const e = r.querySelector('#' + id); return e ? e.value : ''; };
@@ -75,4 +75,17 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-pick]'); if (!t) return;
   const sc = t.closest('.card') || document, h = sc.querySelector('#' + t.dataset.pick); if (h) h.value = t.dataset.v;
   sc.querySelectorAll('[data-pick="' + t.dataset.pick + '"]').forEach(x => x.classList.toggle('on', x === t)), sc.querySelectorAll('label[data-pick="' + t.dataset.pick + '"]').forEach(x => x.classList.toggle('sel', x === t));
+});
+
+// date gg/mm/aaaa: gli slash compaiono da soli (si possono anche scrivere a mano)
+document.addEventListener('input', e => {
+  const el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-dt')) return;
+  const d = el.value.replace(/\D/g, '').slice(0, 8);
+  el.value = d.slice(0, 2) + (d.length > 2 ? '/' + d.slice(2, 4) : '') + (d.length > 4 ? '/' + d.slice(4, 8) : '');
+});
+// orari con i secondi: si digitano le cifre (anche con la tastiera completa) e i due punti compaiono da soli
+document.addEventListener('input', e => {
+  const el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-tm')) return;
+  const d = el.value.replace(/\D/g, '').slice(0, 6);
+  el.value = d.slice(0, 2) + (d.length > 2 ? ':' + d.slice(2, 4) : '') + (d.length > 4 ? ':' + d.slice(4, 6) : '');
 });

@@ -248,18 +248,18 @@ export async function leggiFile(file, { attesi, pdfjs, password = null, ocr = nu
     const csv = parse(testo);
     if (csv.length) return finale({ giornate: csv, avvisi: [], confronto: [] }, false);
     if (/Descrizione/i.test(testo) && /Causale/i.test(testo) && testo.length > 300)   // report del portale ma senza righe: periodo non scelto
-      return { giornate: [], avvisi: ['Il PDF è del portale ma non contiene timbrature: nel portale scegli il periodo (campi “Dal” e “Al”) e rigenera il PDF.'], confronto: [] };
-    if (!ocr) return { giornate: [], avvisi: ['Nel PDF non c’è testo leggibile.'], confronto: [] };
+      return { giornate: [], avvisi: ['Il PDF è del portale ma non contiene timbrature: nel portale scegli il periodo (campi “Dal” e “Al”) e rigenera il PDF.'], confronto: [], testo };
+    if (!ocr) return { giornate: [], avvisi: ['Nel PDF non c’è testo leggibile.'], confronto: [], testo };
     const t2 = await ocr.pdf(buf);                                  // scansione: riconoscimento del testo sul dispositivo
     if (t2 === null) return { giornate: [], avvisi: [`Il PDF ha troppe pagine (massimo ${LIMITE_PAGINE_PDF}).`], confronto: [] };
     r = parsePortale(t2, attesi, mappa);
-    return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
+    return { ...(r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true)), testo: t2 };
   }
   if (immagine) {
     if (!ocr) return { giornate: [], avvisi: ['Lettura delle immagini non disponibile.'], confronto: [] };
     const t2 = await ocr.img(file);
     const r = parsePortale(t2, attesi, mappa);
-    return r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true);
+    return { ...(r.giornate.length ? finale(r, true) : finale({ giornate: parse(t2), avvisi: [], confronto: [] }, true)), testo: t2 };
   }
   let t = new TextDecoder('utf-8').decode(b);
   if (cifrato(t)) {

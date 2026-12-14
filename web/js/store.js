@@ -3,7 +3,12 @@ import { parse as parseCsv } from './importer.js';
 import { iso, oggi, diffGiorni, parseIso } from './util.js';
 import { VERSIONE, GIORNI_PRIMO_INVITO, GIORNI_TRA_INVITI } from './config.js';
 
-const KP = 'ata2.profilo', KE = 'ata2.giornate';
+// più profili sullo stesso telefono: il profilo "1" usa le chiavi di sempre, gli altri hanno un suffisso
+const KS = 'ata2.slot', KL = 'ata2.slots';
+const _ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+export const slotAttivo = () => _ls(KS) || '1';
+export const KP_ = () => slotAttivo() === '1' ? 'ata2.profilo' : 'ata2.profilo.' + slotAttivo();
+export const KE_ = () => slotAttivo() === '1' ? 'ata2.giornate' : 'ata2.giornate.' + slotAttivo();
 const mem = {};
 const ls = {
   get: k => { try { const v = localStorage.getItem(k); return v === null ? (mem[k] ?? null) : v; } catch (e) { return mem[k] ?? null; } },
@@ -13,16 +18,16 @@ const ls = {
 export const S = { p: profiloVuoto(), m: {}, migrato: false };
 
 export function carica() {
-  try { S.p = { ...profiloVuoto(), ...JSON.parse(ls.get(KP) || '{}') }; } catch (e) { S.p = profiloVuoto(); }
-  try { S.m = JSON.parse(ls.get(KE) || '{}') || {}; } catch (e) { S.m = {}; }
-  if (ls.get(KP) === null && ls.get(KE) === null) migraVersioneVecchia();
+  try { S.p = { ...profiloVuoto(), ...JSON.parse(ls.get(KP_()) || '{}') }; } catch (e) { S.p = profiloVuoto(); }
+  try { S.m = JSON.parse(ls.get(KE_()) || '{}') || {}; } catch (e) { S.m = {}; }
+  if (slotAttivo() === '1' && ls.get(KP_()) === null && ls.get(KE_()) === null) migraVersioneVecchia();
   if (!S.p.primoAvvio) { S.p.primoAvvio = iso(oggi()); salvaP(); }
   S.p.ultimaData = iso(oggi());
   if (S.p.festSoppresse === 3 && !ls.get('ata2.mig4')) { S.p.festSoppresse = 4; ls.set('ata2.mig4', '1'); }
   salvaP();
 }
-export const salvaP = () => ls.set(KP, JSON.stringify(S.p));
-export const salvaE = () => ls.set(KE, JSON.stringify(S.m));
+export const salvaP = () => ls.set(KP_(), JSON.stringify(S.p));
+export const salvaE = () => ls.set(KE_(), JSON.stringify(S.m));
 export function setP(patch) { Object.assign(S.p, patch); salvaP(); }
 export function salvaGiornata(g) { S.m[g.data] = g; salvaE(); }
 export function eliminaGiornata(d) { delete S.m[d]; salvaE(); }
@@ -93,3 +98,26 @@ export const allegatoSalva = (id, file) => tx('readwrite', s => s.put({ id, nome
 export const allegatoLeggi = id => tx('readonly', s => s.get(id));
 export const allegatoElimina = id => tx('readwrite', s => s.delete(id));
 export async function chiediPersistenza() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { } }
+
+export function elencoProfili() {
+  let l; try { l = JSON.parse(_ls(KL) || 'null'); } catch (e) { l = null; }
+  if (!Array.isArray(l) || !l.length) l = [{ id: '1', nome: '' }];
+  return l;
+}
+const salvaElenco = l => ls.set(KL, JSON.stringify(l));
+export function cambiaProfilo(id) {
+  const l = elencoProfili(), cur = l.find(x => x.id === slotAttivo()); if (cur) cur.nome = [S.p.nome, S.p.cognome].filter(Boolean).join(' '); salvaElenco(l);
+  ls.set(KS, id); carica();
+}
+export function nuovoProfilo() {
+  const l = elencoProfili(), id = String(Math.max(...l.map(x => +x.id)) + 1);
+  l.push({ id, nome: 'Nuovo profilo' }); salvaElenco(l);
+  const { consensoStatistiche, idInstallazione, ultimoPing, tema, modoScuro, benvenutoVisto, versioneVista, guida } = S.p;
+  cambiaProfilo(id); setP({ consensoStatistiche, idInstallazione, ultimoPing, tema, modoScuro, benvenutoVisto, versioneVista, guida }); return id;
+}
+export function eliminaProfilo(id) {
+  if (id === '1') return;
+  ls.del('ata2.profilo.' + id); ls.del('ata2.giornate.' + id);
+  salvaElenco(elencoProfili().filter(x => x.id !== id));
+  if (slotAttivo() === id) cambiaProfilo('1');
+}

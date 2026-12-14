@@ -1,4 +1,5 @@
 import { cardControlli, cardMancanti, cardScadenze } from './v3.js';
+import { cardPrevisione, cardRicorrenti } from './v32.js';
 import { S, timbra } from './store.js';
 import { iso, oggi, mk, sec, orario, fh, fmt, fmtC, giorniStr, fmtData, num, pad, parseIso, dec } from './util.js';
 import * as C from './calc.js';
@@ -72,7 +73,7 @@ export function home() {
   const ora0 = new Date(), promemoria = AP.carica(p.appuntamenti).filter(a => { const q = AP.quandoAvviso(a), i = AP.istante(a); return q && i && q <= ora0 && i >= new Date(ora0.getTime() - 3600000); });
   const appt = AP.carica(p.appuntamenti).filter(a => { const i = AP.istante(a); return i && i >= new Date() && i < new Date(Date.now() + 14 * 86400000); }).slice(0, 3);
   const attL = AT.carica(p.attestati), sc = attL.filter(a => AT.stato(a) === 'SCADUTO').length, ins = attL.filter(a => AT.stato(a) === 'IN_SCADENZA').length;
-  const fat = C.fattoreFerie(p), legali = C.ferieSpettanti(p) - C.contaFerie(p, m, od.getFullYear()) * fat, rim = giorniStr(legali / fat);
+  const fat = C.fattoreFerie(p), rf = C.ripartoFerie(p, m, od.getFullYear()), legali = C.ferieSpettanti(p) - rf.g * fat, rim = giorniStr(legali / fat);
   const ptContr = CT.carica(p.contratti), pt = CT.calcola(ptContr, od).totale;
   const btn = st.aperto ? '🏁 Timbra uscita' : (ints.length ? '🔁 Timbra rientro' : '☀️ Timbra ingresso');
   return `
@@ -82,6 +83,8 @@ export function home() {
   ${cardMancanti()}
   ${cardControlli()}
   ${cardScadenze()}
+  ${cardPrevisione()}
+  ${cardRicorrenti()}
   ${promemoria.map(a => `<div class="banner warn">🔔 <b>${h(a.titolo)}</b>&nbsp;· ${fmtData(parseIso(a.data))}${a.ora ? ' alle ' + a.ora : ''}${a.luogo ? ' · ' + h(a.luogo) : ''}</div>`).join('')}
   <div class="card"><div class="mu">Oggi · ${od.getDate()} ${['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'][od.getMonth()]} ${od.getFullYear()}</div>
     <div class="ringw"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--bd)" stroke-width="14"/>
@@ -103,7 +106,7 @@ export function home() {
   <div class="card click" data-a="vai" data-v="attestati" data-push="1"><div class="mu">🎓 Attestati e formazione</div>
     <b class="${sc ? 'ko' : ins ? '' : 'ok'}">${sc} scaduti · ${ins} in scadenza</b></div>
   <div class="card click" data-a="vai" data-v="ferie"><div class="mu">🏖️ Ferie rimanenti ${od.getFullYear()}</div>
-    <div class="row" style="justify-content:flex-start;gap:12px;align-items:baseline"><span class="big">${rim} giorni</span>${p.residue ? `<span class="big pr">+${p.residue}</span>` : ''}</div>
-    ${p.residue ? `<div class="mu sm">+${p.residue} = ferie dell’anno precedente, come inserite in Profilo</div>` : ''}
+    <div class="row" style="justify-content:flex-start;gap:12px;align-items:baseline"><span class="big">${rim} giorni</span>${p.residue ? `<span class="big pr">+${num(rf.res)}</span>` : ''}</div>
+    ${p.residue ? `<div class="mu sm">+${num(rf.res)} = ferie dell’anno precedente rimaste (${num(p.residue)} inserite${rf.usate ? `, ${num(rf.usate)} già usate` : ''}): si consumano per prime</div>` : ''}
     ${fat > 1 ? `<div class="mu sm">monte ferie: ${num(legali)} (ogni giorno scala 1,2)</div>` : ''}</div>`;
 }

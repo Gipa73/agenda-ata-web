@@ -4,6 +4,7 @@ import { profiloVuoto, labelTipo, TIPI } from './model.js';
 import { cardSync, applicaCalendario } from './v3.js';
 import { h, on, opts, val, chk, modal, toast, conferma, chiediPassword, scarica, apri, applicaTema, TEMI, dialogo } from './ui.js';
 import { N } from './nav.js';
+import { cardAltro, offriSegnalazione } from './v32.js';
 import * as C from './calc.js';
 import * as IM from './importer.js';
 import { cifra } from './crypto.js';
@@ -56,9 +57,9 @@ export function profilo(primo = false) {
   <div class="card"><h2>Ferie e contratto</h2>
     ${sw('f-meno3', 'Meno di 3 anni di servizio (30 giorni di ferie invece di 32)', p.menoDi3Anni)}
     ${sw('f-det', 'Contratto a tempo determinato', p.determinato)}
-    ${campo('f-inizioc', 'Inizio contratto (gg/mm/aaaa)', p.inizioContratto, 'inputmode="numeric" placeholder="15/09/2026"')}
+    ${campo('f-inizioc', 'Inizio contratto (gg/mm/aaaa)', p.inizioContratto, 'inputmode="text" data-dt maxlength="10" placeholder="15/09/2026"')}
     <label>Scadenza del contratto</label><select id="f-scadc">${opts([['30giu', '30 giugno'], ['31ago', '31 agosto'], ['altra', 'Altra data']], p.scadenzaContratto)}</select>
-    ${campo('f-finec', 'Fine contratto, se altra data (gg/mm/aaaa)', p.fineContratto, 'inputmode="numeric"')}
+    ${campo('f-finec', 'Fine contratto, se altra data (gg/mm/aaaa)', p.fineContratto, 'inputmode="text" data-dt maxlength="10" placeholder="30/06/2027"')}
     ${num('f-ferieman', 'Ferie spettanti manuali (vuoto = calcolo automatico)', p.ferieManuali >= 0 ? p.ferieManuali : '')}
     ${num('f-festsopp', 'Giorni di festività soppresse (CCNL: 4)', p.festSoppresse)}</div>
   <div class="card"><h2>Residui dell’anno precedente</h2>
@@ -74,11 +75,12 @@ export function profilo(primo = false) {
     ${campo('f-figli', 'Figli (nomi separati da virgola)', p.figli)}</div>
   <div class="card"><h2>Avvisi nell’app</h2><p class="mu sm">Su iPhone un sito installato non può inviare notifiche ad app chiusa: gli avvisi compaiono in Home quando apri l’app.</p>
     ${sw('f-rem', 'Mostra gli avvisi di ingresso e uscita', p.rem)}
-    <div class="grid2"><div><label>Ingresso</label><input id="f-remin" type="time" step="1" value="${hv(p.remIn)}"></div><div><label>Uscita</label><input id="f-remout" type="time" step="1" value="${hv(p.remOut)}"></div></div>
+    <div class="grid2"><div><label>Ingresso</label><input id="f-remin" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${hv(p.remIn)}"></div><div><label>Uscita</label><input id="f-remout" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${hv(p.remOut)}"></div></div>
     <label>Giorni con rientro pomeridiano</label><div class="chips">${[1, 2, 3, 4, 5].map(i => `<label><input type="checkbox" class="f-gr" value="${i}"${gr.has(i) ? ' checked' : ''}>${GG[i - 1]}</label>`).join('')}</div><div class="sp"></div>
-    <div class="grid2"><div><label>Rientro</label><input id="f-rin" type="time" step="1" value="${hv(p.rientroIn)}"></div><div><label>Uscita finale</label><input id="f-rout" type="time" step="1" value="${hv(p.rientroOut)}"></div></div></div>
+    <div class="grid2"><div><label>Rientro</label><input id="f-rin" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${hv(p.rientroIn)}"></div><div><label>Uscita finale</label><input id="f-rout" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${hv(p.rientroOut)}"></div></div></div>
   <div class="card"><h2>Aspetto</h2><label>Colori</label><input type="hidden" id="f-tema" value="${p.tema || 'viola'}"><div class="dots">${Object.entries(TEMI).map(([x, t]) => `<button type="button" class="${(p.tema || 'viola') === x ? 'on' : ''}" style="--c:${t[0]}" data-pick="f-tema" data-v="${x}" aria-label="${x}"></button>`).join('')}</div>
     <label>Modalità</label><input type="hidden" id="f-modo" value="${p.modoScuro || 'auto'}"><div class="chips">${[['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(([k, t]) => `<label class="${(p.modoScuro || 'auto') === k ? 'sel' : ''}" data-pick="f-modo" data-v="${k}">${t}</label>`).join('')}</div></div>`}
+  ${primo ? '' : cardAltro()}
   <button class="cta" data-a="salvaProfilo" data-primo="${primo ? 1 : 0}">${primo ? 'Inizia' : 'Salva'}</button>
   ${primo ? '' : `<div class="sp"></div><div class="card"><h2>Strumenti</h2><div class="lista">
     <div class="click" data-a="vai" data-v="turni" data-push="1"><span>🗓️ Turni di lavoro</span><b>›</b></div>
@@ -138,7 +140,7 @@ export async function leggiScelto(file, password = null) {
     };
     const r = await IM.leggiFile(file, { attesi: d => C.attesi(S.p, d), pdfjs, password, ocr, mappa: S.p.mappaCausali || {} });
     const completo = r.testo ? IM.backupCompleto(r.testo) : null;
-    if (!r.giornate.length && !completo) { esito.textContent = r.avvisi[0] || 'Non ho trovato giornate nel file: serve il PDF del portale presenze (anche scansionato), una foto/screenshot oppure righe con data e orari.'; return; }
+    if (!r.giornate.length && !completo) { esito.textContent = r.avvisi[0] || 'Non ho trovato giornate nel file: serve il PDF del portale presenze (anche scansionato), una foto/screenshot oppure righe con data e orari.'; if (r.testo) offriSegnalazione(esito, r.testo); return; }
     esito.textContent = '';
     mostraAnteprima(r, completo);
   } catch (e) {
@@ -184,8 +186,14 @@ on('backup', async () => {
   const { idInstallazione, consensoStatistiche, ultimoPing, ...profilo } = S.p;
   const testo = chk('b-tutto') ? JSON.stringify({ ata: 2, versione: VERSIONE, profilo, giornate: g }) : JSON.stringify(g);
   const dt = iso(oggi());
-  if (pw) scarica(`ata_backup_${dt}.ata`, await cifra(testo, pw), 'application/octet-stream');
-  else scarica(`ata_backup_${dt}.json`, testo, 'application/json');
+  const nome = pw ? `ata_backup_${dt}.ata` : `ata_backup_${dt}.json`, dati = pw ? await cifra(testo, pw) : testo, mime = pw ? 'application/octet-stream' : 'application/json';
+  // il passaggio finale richiede un tocco dell'utente (su iPhone la condivisione dopo un calcolo lungo viene rifiutata)
+  const m = modal(`<h2>✅ Backup pronto</h2><p class="mu">${g.length} giornate${chk('b-tutto') ? ' più profilo e impostazioni' : ''}${pw ? ', protetto da password' : ' (senza password)'}.</p>
+    <button id="bk-s">📤 Salva in File / Condividi</button><div class="sp"></div><button class="sec" id="bk-d">⬇️ Scarica il file</button><div class="sp"></div><button class="sec" id="bk-x">Chiudi</button>`);
+  const file = () => new File([dati], nome, { type: mime });
+  m.$('#bk-s').onclick = async () => { try { if (navigator.canShare && navigator.canShare({ files: [file()] })) await navigator.share({ files: [file()], title: nome }); else scarica(nome, dati, mime); } catch (e) { if (!e || e.name !== 'AbortError') scarica(nome, dati, mime); } };
+  m.$('#bk-d').onclick = () => { const b = new Blob([dati], { type: mime }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  m.$('#bk-x').onclick = m.close;
 });
 on('resetE', async () => { if (await conferma('Cancellare le timbrature?', 'Verranno cancellate tutte le giornate registrate. Il profilo resta. Non si può annullare.', 'Cancella')) { resetGiornate(); toast('Timbrature cancellate'); N.render(); } });
 on('resetTutto', async () => {
@@ -202,6 +210,7 @@ export function info() {
   <button class="link back" data-a="indietro">‹ Indietro</button><h1>ℹ️ Informazioni</h1>
   <div class="card"><h2>Agenda ATA · versione web ${VERSIONE}</h2>
     <p class="mu">${COPYRIGHT}</p>
+    <button class="sec" data-a="forzaAgg">🔄 Cerca e forza l’aggiornamento</button><div class="mu sm">Se l’app non passa alla versione nuova: scarica di nuovo tutti i file (i tuoi dati restano).</div>
     <p class="sm">Privacy: tutti i dati (timbrature, profilo, contratti, note) restano solo su questo dispositivo e non vengono inviati a nessun server; vengono condivisi solo quando esporti o invii tu un file. ${h(TESTO_PRIVACY)}</p>
     <p class="sm">Un grazie di cuore ai colleghi dell’IISS Majorana di Termoli per l’aiuto nel testare le prime versioni dell’app.</p>
     <p class="mu sm">Su iPhone i dati sono salvati nel browser: fai ogni tanto un backup (Profilo → Importa e backup). Notifiche a app chiusa, widget e blocco con Face ID non sono disponibili nella versione web: l’app Android li ha.</p></div>
@@ -215,3 +224,9 @@ on('segnala', () => {
   location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Agenda ATA web ' + VERSIONE + ' - segnalazione')}&body=${corpo}`;
 });
 on('indietro', () => N.indietro());
+
+on('forzaAgg', async () => {
+  toast('Aggiorno…');
+  try { if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { }
+  location.href = location.pathname + '?agg=' + Date.now();
+});

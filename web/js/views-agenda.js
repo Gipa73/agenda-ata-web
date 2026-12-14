@@ -1,4 +1,5 @@
 import { S, salvaGiornata, eliminaGiornata } from './store.js';
+import { copiaGiornata } from './v32.js';
 import { iso, oggi, mk, dow, daysInMonth, fmtC, MESI, GG, fh, nt, parseNum, fmt, pad, parseIso } from './util.js';
 import * as C from './calc.js';
 import * as TU from './turni.js';
@@ -85,12 +86,13 @@ export function apriGiorno(k) {
     ${conOre ? `<label>${etichettaOre(st.tipo)}</label><input id="g-ore" inputmode="decimal" value="${h(st.ore)}">` : ''}
     ${st.tipo === 'ASSEMBLEA' || st.tipo === 'FORMAZIONE' ? `<label class="ck"><input type="checkbox" id="g-fuori"${st.figlio === 'FUORI' ? ' checked' : ''}>Svolta fuori dall’orario di servizio</label>` : ''}
     ${suggerimento(st.tipo) ? `<div class="mu sm" style="margin-bottom:8px">${suggerimento(st.tipo)}</div>` : ''}
-    ${conTimb ? `${st.ints.map((r, i) => `<div class="pt"><input class="pa" type="time" step="1" value="${h(r[0])}"><input class="pb" type="time" step="1" value="${h(r[1])}">
+    ${conTimb ? `${st.ints.map((r, i) => `<div class="pt"><input class="pa" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${h(r[0])}"><input class="pb" type="text" data-tm maxlength="8" placeholder="hh:mm:ss" autocomplete="off" value="${h(r[1])}">
       <button class="link" data-del="${i}" style="color:var(--ko)">🗑</button></div>`).join('')}
       <button class="sec" id="g-add">+ Aggiungi orario</button><div class="sp"></div>` : ''}
     ${['CONG', 'MALFIGLIO', 'ADOZIONE'].includes(st.tipo) && nomi.length ? `<label>Figlio</label><select id="g-fig"><option value="">Scegli il figlio</option>${nomi.map(n => `<option${n === st.figlio ? ' selected' : ''}>${h(n)}</option>`).join('')}</select>` : ''}
     <label>Nota (facoltativa)</label><textarea id="g-nota">${h(st.nota)}</textarea>
     <button id="g-salva">Salva</button><div class="sp"></div>
+    ${g0 ? '<button class="sec" id="g-copia">📋 Copia su altri giorni</button><div class="sp"></div>' : ''}
     <div class="grid2"><button class="del" id="g-canc">Cancella</button><button class="sec" id="g-ann">Annulla</button></div>`;
     const q = id => sheet.querySelector('#' + id);
     q('g-caus').onchange = e => { leggi(); const cc = CAUSALI[+e.target.value]; if (!cc.tipi.includes(st.tipo)) st.tipo = cc.tipi[0]; disegna(); };
@@ -99,6 +101,7 @@ export function apriGiorno(k) {
     if (q('g-add')) q('g-add').onclick = () => { leggi(); st.ints.push(['', '']); disegna(); };
     sheet.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { leggi(); st.ints.splice(+b.dataset.del, 1); disegna(); });
     q('g-ann').onclick = mo.close;
+    if (q('g-copia')) q('g-copia').onclick = () => { mo.close(); copiaGiornata(k); };
     q('g-canc').onclick = async () => { if (!g0 || await conferma('Cancellare?', 'Vuoi cancellare questa giornata?', 'Cancella')) { eliminaGiornata(k); mo.close(); N.render(); } };
     q('g-salva').onclick = () => {
       leggi();

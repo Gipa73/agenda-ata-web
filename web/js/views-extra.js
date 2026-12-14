@@ -109,7 +109,7 @@ export function attestati() {
   ${cats.map(c => `<div class="card"><h2>${h(c)}</h2>${l.filter(a => a.categoria === c).map(a => `
     <div style="padding:8px 0;border-bottom:1px solid var(--bd)"><label class="ck"><input type="checkbox" class="at-ok" data-id="${h(a.id)}"${a.ok ? ' checked' : ''}><b>${h(a.nome)}</b></label>
       <div class="mu sm">${h(a.descrizione)}</div>
-      ${a.ok ? `<div class="grid2"><div><label>Conseguito il (gg/mm/aaaa)</label><input class="at-d" data-id="${h(a.id)}" value="${h(a.data)}" inputmode="numeric" placeholder="gg/mm/aaaa"></div>
+      ${a.ok ? `<div class="grid2"><div><label>Conseguito il (gg/mm/aaaa)</label><input class="at-d" data-id="${h(a.id)}" value="${h(a.data)}" inputmode="text" data-dt maxlength="10" placeholder="gg/mm/aaaa"></div>
         <div><label>Validità (anni, 0 = non scade)</label><input class="at-a" data-id="${h(a.id)}" value="${a.anni}" inputmode="numeric"></div></div>` : ''}
       <div class="${colStato(AT.stato(a))} sm"><b>${AT.testoStato(a)}</b></div>
       ${a.personalizzato ? `<button class="link" data-a="delAt" data-id="${h(a.id)}" style="color:var(--ko)">Elimina</button>` : ''}</div>`).join('')}</div>`).join('')}

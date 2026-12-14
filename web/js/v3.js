@@ -48,7 +48,7 @@ export const cardSimulatore = () => `<div class="card"><h2>🔮 Cosa succede se�
   <div><label for="sm-o">Recupero / permesso (ore)</label><input id="sm-o" type="number" inputmode="decimal" step="0.5" placeholder="0 (− se esco prima)"></div></div>
   <button class="sec" data-a="simula">Calcola</button><div id="sm-r" class="lista" style="margin-top:8px"></div></div>`;
 on('simula', () => {
-  const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), fat = C.fattoreFerie(p), spett = C.ferieSpettanti(p), g = C.contaFerie(p, m, y);
+  const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), fat = C.fattoreFerie(p), spett = C.ferieSpettanti(p), g = C.ripartoFerie(p, m, y).g;
   const f = parseFloat(String(val('sm-f')).replace(',', '.')) || 0, o = parseFloat(String(val('sm-o')).replace(',', '.')) || 0;
   const rimOra = (spett - g * fat) / fat, rimDopo = (spett - (g + f) * fat) / fat;
   const banca = C.bancaOre(p, m, true), dopo = banca + Math.round(o * 3600);
@@ -111,7 +111,7 @@ export const cardMancanti = () => { const l = giorniSenzaUscita(); return l.leng
 
 export function scadenzeIncombenti() {
   const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), out = [];
-  const res = Number(p.residue) || 0;
+  const res = C.residueRimaste(p, m, y);
   if (res > 0) {
     let sc = C.scadenzaResidue(p, y); if (sc < od) sc = C.scadenzaResidue(p, y + 1);
     const gg = Math.ceil((sc - od) / 864e5);

@@ -1,4 +1,5 @@
 import { S } from './store.js';
+import { cardConfronto } from './v32.js';
 import { iso, oggi, mk, daysInMonth, MESI, GG, dow, fmt, fh, fmtC, pad, hm, parseIso, fmtData, dec } from './util.js';
 import * as C from './calc.js';
 import * as F from './festivi.js';
@@ -55,6 +56,7 @@ export function report() {
   <div class="grid2"><button data-a="csv">📄 CSV</button><button class="sec" data-a="stampa">🖨️ PDF / Stampa</button></div><div class="sp"></div>
   <div class="grid2"><button class="sec" data-a="mailSegreteria">✉️ Alla segreteria</button><button class="sec" data-a="condividiRiepilogo">📤 Condividi</button></div><div class="sp"></div><button class="sec" data-a="richiestaRecupero">📝 Richiesta di recupero ore</button><div class="sp"></div>
   <div class="card"><h2>📊 Saldo per mese · ${y}</h2>${grafico}<div class="mu">Totale anno: <b class="${tot >= 0 ? 'ok' : 'ko'}">${fmt(tot)}</b></div></div>
+  ${cardConfronto()}
   <div class="card"><h2>Statistiche ${y}</h2><div class="lista">${festivi ? `<div><span>Giorni festivi</span><b>${festivi}</b></div>` : ''}${Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><span>${h(k)}</span><b>${v}</b></div>`).join('') || (festivi ? '' : '<div class="mu">Nessuna assenza registrata</div>')}</div></div>
   <div id="stampa"><h2>${h(intestazione(p, y, m))}</h2>${tabella(rr)}<p><b>Saldo mese: ${fmt(C.saldoMese(p, S.m, y, m))}</b></p></div>`;
 }

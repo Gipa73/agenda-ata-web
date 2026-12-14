@@ -7,13 +7,13 @@ import { cardSimulatore } from './v3.js';
 
 export function ferie() {
   const p = S.p, m = S.m, od = oggi(), y = od.getFullYear(), fat = C.fattoreFerie(p), spett = C.ferieSpettanti(p);
-  const g = C.contaFerie(p, m, y), w = C.finestraFerie(p, y);
+  const rf = C.ripartoFerie(p, m, y), g = rf.g, w = C.finestraFerie(p, y);
   const prog = Object.values(m).filter(x => x.tipo === 'FERIE' && x.data > iso(od) && x.data >= w[0] && x.data <= w[1]).length;
-  const rim = giorniStr((spett - g * fat) / fat), plus = p.residue ? ` <span class="pr">+${p.residue}</span>` : '';
+  const rim = giorniStr((spett - g * fat) / fat), plus = p.residue ? ` <span class="pr">+${num(rf.res)}</span>` : '';
   let sc = '';
   if (p.residue > 0) {
     const s = C.scadenzaResidue(p, y);
-    sc = od <= s ? `<div class="banner warn">⏳ Ferie residue (+${p.residue}) da usare entro il ${fmtData(s)}: ${num(C.residueRimaste(p))} giorni</div>`
+    sc = od <= s ? `<div class="banner warn">⏳ Ferie residue (+${num(rf.res)}) da usare entro il ${fmtData(s)}</div>`
       : `<div class="mu sm">Le ferie residue (+${p.residue}) andavano usate entro il ${fmtData(s)}.</div>`;
   }
   const fam = C.conta(m, 'FAM', y), perm = C.conta(m, 'PERMESSO', y);
@@ -32,8 +32,8 @@ export function ferie() {
   <h1>🏖️ Ferie e permessi</h1>
   <div class="card"><h2>Ferie ${y}</h2>
     <div class="big">${rim} giorni${plus}</div>
-    <div class="mu">Spettanti ${spett}${p.residue ? ` <span class="pr">+${p.residue}</span>` : ''} · Godute ${g - prog} · Programmate ${prog}</div>
-    ${p.residue ? `<div class="mu sm">Il +${p.residue} sono le ferie dell’anno precedente, come inserite in Profilo: restano invariate (giorni segnati in Agenda come “Ferie anno precedente”: ${C.contaTotale(m, 'FERIE_PREC')}).</div>` : ''}
+    <div class="mu">Spettanti ${spett}${p.residue ? ` <span class="pr">+${num(rf.res)}</span>` : ''} · Godute ${g - prog} · Programmate ${prog}</div>
+    ${p.residue ? `<div class="mu sm">Il +${num(rf.res)} sono le ferie dell’anno precedente rimaste: ne hai inserite ${num(p.residue)} in Profilo e ${num(rf.usate)} sono già state usate (si consumano per prime, fino alla scadenza).</div>` : ''}
     ${barra(g * fat, spett)}
     ${fat > 1 ? `<div class="mu sm">Settimana articolata su 5 giorni: ogni giorno di ferie vale 1,2 (giorni fruibili: ${giorniStr(spett / fat)}).</div>` : ''}
     ${p.determinato ? `<div class="mu sm">Contratto a termine: ${C.mesiServizio(p)} mesi di servizio (le frazioni oltre 15 giorni contano come mese intero), ferie in dodicesimi.</div>` : ''}
