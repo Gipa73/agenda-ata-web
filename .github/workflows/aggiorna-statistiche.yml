@@ -21,11 +21,18 @@ jobs:
           mkdir -p statistiche/dati
           URL=$(jq -r '.script' statistiche/tutte/config.json)
           if [ -z "$CHIAVE" ]; then echo "Manca il segreto CHIAVE_LETTURA: salto l'utilizzo"; exit 0; fi
-          curl -sSL --max-time 90 --get --data-urlencode "riepilogo=1" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso.json || true
-          if jq -e '.stato=="ok"' /tmp/uso.json >/dev/null 2>&1; then
-            cp /tmp/uso.json statistiche/dati/agenda-ata-uso.json
+          # script nuovo (tutte le app)
+          curl -sSL --max-time 90 --get --data-urlencode "riepilogo=tutte" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso.json || true
+          if jq -e '.stato=="ok" and (.app|type=="object")' /tmp/uso.json >/dev/null 2>&1; then
+            cp /tmp/uso.json statistiche/dati/uso.json
           else
-            echo "Risposta non valida dallo script:"; head -c 200 /tmp/uso.json || true
+            # script vecchio (solo Agenda ATA): lo metto nello stesso formato
+            curl -sSL --max-time 90 --get --data-urlencode "riepilogo=1" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso1.json || true
+            if jq -e '.stato=="ok"' /tmp/uso1.json >/dev/null 2>&1; then
+              jq '{stato:"ok", aggiornato:.aggiornato, app:{"agenda-ata":.}}' /tmp/uso1.json > statistiche/dati/uso.json
+            else
+              echo "Risposta non valida dallo script:"; head -c 200 /tmp/uso1.json || true
+            fi
           fi
 
       - name: Download e dati da GitHub (tutte le app)

@@ -26,7 +26,7 @@ function linea(serie,col='var(--pr)'){if(!serie||serie.length<2)return'<p class=
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const get=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
 (async()=>{
- const [cfg,gh,uso]=await Promise.all([get('config.json'),get('../dati/github.json'),get('../dati/agenda-ata-uso.json')]);
+ const [cfg,gh,uso]=await Promise.all([get('config.json'),get('../dati/github.json'),get('../dati/uso.json')]);
  if(!cfg){$('agg').textContent='Configurazione non trovata.';return}
  const repo={};(gh&&gh.repo||[]).forEach(r=>repo[r.repo.toLowerCase()]=r);
  let html='',totDl=0;
@@ -36,21 +36,22 @@ const get=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?aw
   html+=`<div class="card"><h2>${esc(a.nome)}</h2><div class="kpi">`;
   if(g){html+=kpi(dl,'download APK')+kpi(rel.length,'release')+kpi(g.stelle,'stelle GitHub');}
   html+='</div>';
-  if(a.uso==='agenda-ata'){
-   if(uso){
-    const ult=Object.keys(uso.versioni||{}).filter(v=>/^\d/.test(v)).sort(vcmp).pop();
-    html+=`<h3>👥 Utilizzo</h3><div class="kpi">${kpi(uso.totale,'installazioni')+kpi(uso.attivi1,'attivi oggi')+kpi(uso.attivi7,'attivi 7 giorni')+kpi(uso.attivi30,'attivi 30 giorni')+kpi(uso.nuovi7,'nuovi 7 giorni')+kpi(uso.inattivi30,'non aperte da 30+ gg')}</div>`;
-    html+=`<h3>🆕 Versioni in uso</h3>${barre(Object.entries(uso.versioni||{}).sort((x,y)=>vcmp(y[0],x[0])))}${ult?`<p class="mu">Più recente vista: ${esc(ult)}</p>`:''}`;
-    html+=`<h3>📱 Sistemi</h3>${barre(Object.entries(uso.sistemi||{}).sort((x,y)=>y[1]-x[1]))}`;
-    const gi=uso.giorni||[];
+  if(a.uso){
+   const U=uso&&uso.app&&uso.app[a.uso];
+   if(U){
+    const ult=Object.keys(U.versioni||{}).filter(v=>/^\d/.test(v)).sort(vcmp).pop();
+    html+=`<h3>👥 Utilizzo</h3><div class="kpi">${kpi(U.totale,'installazioni')+kpi(U.attivi1,'attivi oggi')+kpi(U.attivi7,'attivi 7 giorni')+kpi(U.attivi30,'attivi 30 giorni')+kpi(U.nuovi7,'nuovi 7 giorni')+kpi(U.inattivi30,'non aperte da 30+ gg')}</div>`;
+    html+=`<h3>🆕 Versioni in uso</h3>${barre(Object.entries(U.versioni||{}).sort((x,y)=>vcmp(y[0],x[0])))}${ult?`<p class="mu">Più recente vista: ${esc(ult)}</p>`:''}`;
+    html+=`<h3>📱 Sistemi</h3>${barre(Object.entries(U.sistemi||{}).sort((x,y)=>y[1]-x[1]))}`;
+    const gi=U.giorni||[];
     html+=`<h3>📈 Aperture al giorno</h3>${linea(gi.map(x=>[x[0].slice(5),x[1]]))}<h3>🌱 Nuove installazioni</h3>${linea(gi.map(x=>[x[0].slice(5),x[2]]),'var(--ok)')}`;
-    if(uso.aggiornato)html+=`<p class="mu">Utilizzo aggiornato al ${new Date(uso.aggiornato).toLocaleString('it-IT')}</p>`;
-   }else html+='<p class="mu">Utilizzo non ancora disponibile: manca il segreto CHIAVE_LETTURA su GitHub o il primo aggiornamento non è ancora partito.</p>';
+    if(U.aggiornato||uso.aggiornato)html+=`<p class="mu">Utilizzo aggiornato al ${new Date(U.aggiornato||uso.aggiornato).toLocaleString('it-IT')}</p>`;
+   }else html+='<p class="mu">Utilizzo non ancora disponibile: nessun dato ricevuto da questa app (o il primo aggiornamento non è ancora partito).</p>';
   }else html+='<p class="mu">Per questa app l’utilizzo (quante persone la aprono) non è ancora tracciato: qui compaiono solo i dati di GitHub.</p>';
   if(rel.length)html+=`<h3>⬇️ Download per release</h3>${barre(rel.map(x=>[`${x.tag} ${x.data.split('-').reverse().join('/')}`,x.download]))}`;
   html+='</div>';
  }
- $('app').innerHTML=`<div class="card"><h2>🔢 Insieme</h2><div class="kpi">${kpi(cfg.app.length,'app')+kpi(totDl,'download APK totali')+(uso?kpi(uso.totale,'installazioni Agenda ATA'):'')}</div></div>`+html;
+ $('app').innerHTML=`<div class="card"><h2>🔢 Insieme</h2><div class="kpi">${kpi(cfg.app.length,'app')+kpi(totDl,'download APK totali')+(uso&&uso.app?kpi(Object.values(uso.app).reduce((s,x)=>s+x.totale,0),'installazioni (utenti) totali'):'')}</div></div>`+html;
  $('agg').textContent=gh&&gh.aggiornato?'GitHub aggiornato al '+new Date(gh.aggiornato).toLocaleString('it-IT'):'In attesa del primo aggiornamento automatico';
 })();
 </script></body></html>
