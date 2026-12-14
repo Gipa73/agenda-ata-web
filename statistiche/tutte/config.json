@@ -1,0 +1,10 @@
+{
+  "script": "https://script.google.com/macros/s/AKfycbz-VV0cdYH8hqVRJkAURHXS67-aVeVK4nhthq7PnQhanR70Uvp7V0DjyHxsZG8u52J9tw/exec",
+  "app": [
+    { "nome": "Agenda ATA", "repo": "Gipa73/Agenda-ATA-download", "uso": "agenda-ata" },
+    { "nome": "Agenda ATA (versione web)", "repo": "Gipa73/agenda-ata-web" },
+    { "nome": "Cerca Docente", "repo": "Gipa73/Cerca-Docente" },
+    { "nome": "GymApp", "repo": "Gipa73/gym-app" },
+    { "nome": "AppScuola", "repo": "Gipa73/AppScuola" }
+  ]
+}

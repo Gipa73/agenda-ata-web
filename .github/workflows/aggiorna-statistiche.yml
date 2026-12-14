@@ -1,0 +1,58 @@
+name: Aggiorna statistiche
+
+on:
+  schedule:
+    - cron: '17 4 * * *'   # ogni giorno (circa le 5:17 in Italia)
+  workflow_dispatch:        # si può avviare a mano dalla scheda Actions
+
+permissions:
+  contents: write
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Utilizzo delle app (letto dal foglio Google)
+        env:
+          CHIAVE: ${{ secrets.CHIAVE_LETTURA }}
+        run: |
+          mkdir -p statistiche/dati
+          URL=$(jq -r '.script' statistiche/tutte/config.json)
+          if [ -z "$CHIAVE" ]; then echo "Manca il segreto CHIAVE_LETTURA: salto l'utilizzo"; exit 0; fi
+          curl -sSL --max-time 90 --get --data-urlencode "riepilogo=1" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso.json || true
+          if jq -e '.stato=="ok"' /tmp/uso.json >/dev/null 2>&1; then
+            cp /tmp/uso.json statistiche/dati/agenda-ata-uso.json
+          else
+            echo "Risposta non valida dallo script:"; head -c 200 /tmp/uso.json || true
+          fi
+
+      - name: Download e dati da GitHub (tutte le app)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p statistiche/dati
+          echo '[]' > /tmp/gh.json
+          for r in $(jq -r '.app[].repo' statistiche/tutte/config.json); do
+            info=$(gh api "repos/$r" 2>/dev/null) || { echo "Salto $r"; continue; }
+            rel=$(gh api "repos/$r/releases?per_page=30" 2>/dev/null || echo '[]')
+            jq --argjson i "$info" --argjson rel "$rel" '. + [{
+              repo: $i.full_name,
+              stelle: $i.stargazers_count,
+              aggiornato: $i.pushed_at,
+              release: ($rel | map({
+                tag: (.tag_name // .name),
+                data: ((.published_at // "")[0:10]),
+                download: ([.assets[]? | select(.name | test("\\.apk$"; "i")) | .download_count] | add // 0)
+              }))
+            }]' /tmp/gh.json > /tmp/gh2.json && mv /tmp/gh2.json /tmp/gh.json
+          done
+          jq --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{aggiornato:$t, repo:.}' /tmp/gh.json > statistiche/dati/github.json
+
+      - name: Salva i dati nel repository
+        run: |
+          git config user.name "statistiche-bot"
+          git config user.email "statistiche-bot@users.noreply.github.com"
+          git add statistiche/dati
+          if git diff --cached --quiet; then echo "Nessuna novità"; else git commit -m "Aggiorna statistiche" && git push; fi

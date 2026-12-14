@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Le mie app – Statistiche</title>
+<style>
+:root{--bg:#fff7f0;--card:#fff;--tx:#1d1b20;--mu:#6b6573;--pr:#7c5cff;--bd:#e6e1e8;--ok:#16a870}
+@media(prefers-color-scheme:dark){:root{--bg:#141218;--card:#211f26;--tx:#e8e3ee;--mu:#a9a3b3;--bd:#36343b;--pr:#a894ff}}
+*{box-sizing:border-box}body{margin:0 auto;font:18px/1.5 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:16px;max-width:760px}
+h1{font-size:28px;margin:4px 0 2px}h2{font-size:22px;margin:0 0 12px}.mu{color:var(--mu);font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin:16px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.kpi div{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:32px;line-height:1.1;color:var(--pr)}.kpi span{font-size:15px;color:var(--mu)}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px}.bar i{display:block;height:18px;border-radius:9px;background:var(--pr);min-width:2px}
+.bar .n{min-width:110px;max-width:45%}.bar .v{font-weight:700;min-width:36px;text-align:right}.bar .t{flex:1}
+svg{width:100%;height:auto}h3{font-size:18px;margin:16px 0 4px}
+</style></head><body>
+<h1>📊 Le mie app – Statistiche</h1><div class="mu" id="agg">Caricamento…</div>
+<div id="app"></div>
+<p class="mu" style="text-align:center">Dati aggiornati ogni giorno da GitHub.</p>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kpi=(v,l)=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+const barre=(r)=>{const m=Math.max(1,...r.map(x=>x[1]));return r.map(x=>`<div class="bar"><span class="n">${esc(x[0])}</span><span class="t"><i style="display:block;width:${Math.round(x[1]/m*100)}%"></i></span><span class="v">${x[1]}</span></div>`).join('')};
+function linea(serie,col='var(--pr)'){if(!serie||serie.length<2)return'<p class="mu">Dati ancora insufficienti.</p>';const W=600,H=220,P=30,m=Math.max(1,...serie.map(s=>s[1])),pts=serie.map((s,i)=>[P+i*(W-2*P)/(serie.length-1),H-P-(s[1]/m)*(H-2*P)]);
+ return`<svg viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="${col}" stroke-width="4" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/><text x="${P}" y="20" font-size="22" fill="currentColor" opacity=".7">max ${m}</text><text x="${P}" y="${H-6}" font-size="22" fill="currentColor" opacity=".7">${esc(serie[0][0])}</text><text x="${W-P}" y="${H-6}" font-size="22" text-anchor="end" fill="currentColor" opacity=".7">${esc(serie[serie.length-1][0])}</text></svg>`}
+const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+const get=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
+(async()=>{
+ const [cfg,gh,uso]=await Promise.all([get('config.json'),get('../dati/github.json'),get('../dati/agenda-ata-uso.json')]);
+ if(!cfg){$('agg').textContent='Configurazione non trovata.';return}
+ const repo={};(gh&&gh.repo||[]).forEach(r=>repo[r.repo.toLowerCase()]=r);
+ let html='',totDl=0;
+ for(const a of cfg.app){
+  const g=repo[a.repo.toLowerCase()], rel=(g&&g.release||[]).filter(x=>x.download>0||true);
+  const dl=rel.reduce((s,x)=>s+x.download,0);totDl+=dl;
+  html+=`<div class="card"><h2>${esc(a.nome)}</h2><div class="kpi">`;
+  if(g){html+=kpi(dl,'download APK')+kpi(rel.length,'release')+kpi(g.stelle,'stelle GitHub');}
+  html+='</div>';
+  if(a.uso==='agenda-ata'){
+   if(uso){
+    const ult=Object.keys(uso.versioni||{}).filter(v=>/^\d/.test(v)).sort(vcmp).pop();
+    html+=`<h3>👥 Utilizzo</h3><div class="kpi">${kpi(uso.totale,'installazioni')+kpi(uso.attivi1,'attivi oggi')+kpi(uso.attivi7,'attivi 7 giorni')+kpi(uso.attivi30,'attivi 30 giorni')+kpi(uso.nuovi7,'nuovi 7 giorni')+kpi(uso.inattivi30,'non aperte da 30+ gg')}</div>`;
+    html+=`<h3>🆕 Versioni in uso</h3>${barre(Object.entries(uso.versioni||{}).sort((x,y)=>vcmp(y[0],x[0])))}${ult?`<p class="mu">Più recente vista: ${esc(ult)}</p>`:''}`;
+    html+=`<h3>📱 Sistemi</h3>${barre(Object.entries(uso.sistemi||{}).sort((x,y)=>y[1]-x[1]))}`;
+    const gi=uso.giorni||[];
+    html+=`<h3>📈 Aperture al giorno</h3>${linea(gi.map(x=>[x[0].slice(5),x[1]]))}<h3>🌱 Nuove installazioni</h3>${linea(gi.map(x=>[x[0].slice(5),x[2]]),'var(--ok)')}`;
+    if(uso.aggiornato)html+=`<p class="mu">Utilizzo aggiornato al ${new Date(uso.aggiornato).toLocaleString('it-IT')}</p>`;
+   }else html+='<p class="mu">Utilizzo non ancora disponibile: manca il segreto CHIAVE_LETTURA su GitHub o il primo aggiornamento non è ancora partito.</p>';
+  }else html+='<p class="mu">Per questa app l’utilizzo (quante persone la aprono) non è ancora tracciato: qui compaiono solo i dati di GitHub.</p>';
+  if(rel.length)html+=`<h3>⬇️ Download per release</h3>${barre(rel.map(x=>[`${x.tag} ${x.data.split('-').reverse().join('/')}`,x.download]))}`;
+  html+='</div>';
+ }
+ $('app').innerHTML=`<div class="card"><h2>🔢 Insieme</h2><div class="kpi">${kpi(cfg.app.length,'app')+kpi(totDl,'download APK totali')+(uso?kpi(uso.totale,'installazioni Agenda ATA'):'')}</div></div>`+html;
+ $('agg').textContent=gh&&gh.aggiornato?'GitHub aggiornato al '+new Date(gh.aggiornato).toLocaleString('it-IT'):'In attesa del primo aggiornamento automatico';
+})();
+</script></body></html>
