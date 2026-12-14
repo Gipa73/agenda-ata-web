@@ -4,7 +4,7 @@ import { profiloVuoto, labelTipo, TIPI } from './model.js';
 import { cardSync, applicaCalendario } from './v3.js';
 import { h, on, opts, val, chk, modal, toast, conferma, chiediPassword, scarica, apri, applicaTema, TEMI, dialogo } from './ui.js';
 import { N } from './nav.js';
-import { cardAltro, offriSegnalazione } from './v32.js';
+import { cardAltro, offriSegnalazione, cardPrimaFascia } from './v32.js';
 import * as C from './calc.js';
 import * as IM from './importer.js';
 import { cifra } from './crypto.js';
@@ -33,13 +33,13 @@ document.addEventListener('change', e => {
   const m = MODELLI.find(x => x.k === e.target.value); if (!m) return;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   set('f-tipo', m.tipo); set('f-ore', m.ore); set('f-giorni', m.giorni);
-  const det = document.getElementById('f-det'); if (det) det.checked = m.det;
+  const pos = document.getElementById('f-pos'); if (pos && m.det && pos.value === 'ruolo') { pos.value = 'terza'; pos.dispatchEvent(new Event('change', { bubbles: true })); }
   if (m.gl) document.querySelectorAll('.f-gl').forEach(c => { c.checked = m.gl.includes(+c.value); });
   document.getElementById('f-tipo') && document.getElementById('f-tipo').dispatchEvent(new Event('change', { bubbles: true }));
   toast('Campi compilati: controllali e premi Salva');
 });
 export function profilo(primo = false) {
-  const p = S.p, gl = gset(p.giorniLav), gr = gset(p.giorniRientro), og = String(p.oreGiorno || '').split(',');
+  const p = S.p, pos = p.posizione || (p.determinato ? 'terza' : 'ruolo'), gl = gset(p.giorniLav), gr = gset(p.giorniRientro), og = String(p.oreGiorno || '').split(',');
   return `
   ${primo ? `<h1>👋 Il tuo profilo</h1><div class="card"><h2>📲 Hai già l’app Android?</h2><p class="mu sm">Nell’app Android: Profilo → Importa → “Crea backup”, lascia spuntato “Backup completo” e invia il file a questo telefono (mail, Drive, AirDrop…). Qui scegli il file: ritrovi profilo, turni, appuntamenti, contratti, attestati e timbrature.</p><input type="file" id="i-file" style="padding:8px"><div id="i-esito" class="mu sm"></div></div><p class="mu">Oppure inserisci pochi dati: puoi cambiarli quando vuoi.</p>` : '<h1>⚙️ Profilo</h1>'}
   <div class="card"><h2>Anagrafica</h2>
@@ -56,10 +56,13 @@ export function profilo(primo = false) {
     <label>Ore per giorno (personalizzato, da lunedì a sabato)</label><div class="chips">${[0, 1, 2, 3, 4, 5].map(i => `<input class="f-og" style="width:64px" inputmode="decimal" placeholder="${GG[i]}" value="${hv(og[i] || '')}">`).join('')}</div></div>
   <div class="card"><h2>Ferie e contratto</h2>
     ${sw('f-meno3', 'Meno di 3 anni di servizio (30 giorni di ferie invece di 32)', p.menoDi3Anni)}
-    ${sw('f-det', 'Contratto a tempo determinato', p.determinato)}
+    <label>La tua posizione</label><select id="f-pos">${opts([['ruolo', 'Di ruolo (tempo indeterminato)'], ['prima', 'Supplente · prima fascia (graduatoria 24 mesi)'], ['terza', 'Supplente · terza fascia']], pos)}</select>
+    <div id="blk-contr" style="${pos === 'ruolo' ? 'display:none' : ''}">
     ${campo('f-inizioc', 'Inizio contratto (gg/mm/aaaa)', p.inizioContratto, 'inputmode="text" data-dt maxlength="10" placeholder="15/09/2026"')}
     <label>Scadenza del contratto</label><select id="f-scadc">${opts([['30giu', '30 giugno'], ['31ago', '31 agosto'], ['altra', 'Altra data']], p.scadenzaContratto)}</select>
     ${campo('f-finec', 'Fine contratto, se altra data (gg/mm/aaaa)', p.fineContratto, 'inputmode="text" data-dt maxlength="10" placeholder="30/06/2027"')}
+    </div>
+    <div id="blk-terza" style="${pos === 'terza' ? '' : 'display:none'}">${cardPrimaFascia(p)}</div>
     ${num('f-ferieman', 'Ferie spettanti manuali (vuoto = calcolo automatico)', p.ferieManuali >= 0 ? p.ferieManuali : '')}
     ${num('f-festsopp', 'Giorni di festività soppresse (CCNL: 4)', p.festSoppresse)}</div>
   <div class="card"><h2>Residui dell’anno precedente</h2>
@@ -97,7 +100,7 @@ on('salvaProfilo', el => {
     tipoOrario: val('f-tipo'), ore: Math.max(1, n('f-ore', 36)), giorni: +val('f-giorni') || 5,
     giorniLav: [...document.querySelectorAll('.f-gl:checked')].map(x => x.value).join(',') || '1,2,3,4,5',
     oreGiorno: [...document.querySelectorAll('.f-og')].map(x => x.value.trim().replace(',', '.')).join(','),
-    menoDi3Anni: chk('f-meno3'), determinato: chk('f-det'), inizioContratto: val('f-inizioc').trim(), scadenzaContratto: val('f-scadc'), fineContratto: val('f-finec').trim(),
+    menoDi3Anni: chk('f-meno3'), posizione: val('f-pos'), determinato: val('f-pos') !== 'ruolo', inizioContratto: val('f-pos') === 'ruolo' ? '' : val('f-inizioc').trim(), scadenzaContratto: val('f-scadc'), fineContratto: val('f-pos') === 'ruolo' ? '' : val('f-finec').trim(),
     ferieManuali: val('f-ferieman').trim() === '' ? -1 : Math.max(0, n('f-ferieman', -1)), festSoppresse: Math.max(0, Math.round(n('f-festsopp', 4))),
     residue: Math.max(0, Math.round(n('f-residue', 0))), oreResidue: n('f-oreres', 0), scadResidue: val('f-scadres').trim() || '30/04', bancaMesi: Math.max(0, Math.round(n('f-bancamesi', 0)))
   };
@@ -228,4 +231,11 @@ on('forzaAgg', async () => {
   toast('Aggiorno…');
   try { if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { }
   location.href = location.pathname + '?agg=' + Date.now();
+});
+
+document.addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'f-pos') return;
+  const b = document.getElementById('blk-contr'), t = document.getElementById('blk-terza');
+  if (b) b.style.display = e.target.value === 'ruolo' ? 'none' : '';
+  if (t) t.style.display = e.target.value === 'terza' ? '' : 'none';
 });

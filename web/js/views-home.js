@@ -1,5 +1,5 @@
 import { cardControlli, cardMancanti, cardScadenze } from './v3.js';
-import { cardPrevisione, cardRicorrenti } from './v32.js';
+import { cardPrevisione, cardRicorrenti, cardPrimaFasciaHome } from './v32.js';
 import { S, timbra } from './store.js';
 import { iso, oggi, mk, sec, orario, fh, fmt, fmtC, giorniStr, fmtData, num, pad, parseIso, dec } from './util.js';
 import * as C from './calc.js';
@@ -85,6 +85,7 @@ export function home() {
   ${cardScadenze()}
   ${cardPrevisione()}
   ${cardRicorrenti()}
+  ${cardPrimaFasciaHome()}
   ${promemoria.map(a => `<div class="banner warn">🔔 <b>${h(a.titolo)}</b>&nbsp;· ${fmtData(parseIso(a.data))}${a.ora ? ' alle ' + a.ora : ''}${a.luogo ? ' · ' + h(a.luogo) : ''}</div>`).join('')}
   <div class="card"><div class="mu">Oggi · ${od.getDate()} ${['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'][od.getMonth()]} ${od.getFullYear()}</div>
     <div class="ringw"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--bd)" stroke-width="14"/>

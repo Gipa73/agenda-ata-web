@@ -7,6 +7,7 @@ import * as F from './festivi.js';
 import { EMAIL, VERSIONE } from './config.js';
 import { h, on, val, toast, modal, conferma } from './ui.js';
 import { N } from './nav.js';
+import * as CT from './contratti.js';
 
 const senza = x => fmtC(x).replace(/^[+−-]/, '');
 
@@ -126,3 +127,22 @@ export function offriSegnalazione(box, testo) {
   b.onclick = () => { location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Agenda ATA web ' + VERSIONE + ' - PDF non letto')}&body=${encodeURIComponent('Struttura del file (lettere e cifre sostituite, nessun dato personale):\n\n' + strutturaTesto(testo))}`; };
   box.appendChild(b);
 }
+
+// ---------------- da terza a prima fascia (graduatoria ATA 24 mesi): servono 24 mesi, cioè 23 mesi e 16 giorni di servizio statale
+export const GIORNI_PRIMA_FASCIA = 23 * 30 + 16;
+export function primaFascia(p = S.p) {
+  const od = oggi(), g = CT.carica(p.contratti).filter(c => c.statale && c.profilo === 'stesso').reduce((s, c) => s + CT.giorni(c, od), 0);
+  const manca = Math.max(0, GIORNI_PRIMA_FASCIA - g), prevista = new Date(od.getFullYear(), od.getMonth(), od.getDate() + manca, 12);
+  return { g, manca, prevista, ok: manca === 0, perc: Math.min(100, Math.round(g / GIORNI_PRIMA_FASCIA * 100)) };
+}
+const mg = d => `${Math.floor(d / 30)} ${Math.floor(d / 30) === 1 ? 'mese' : 'mesi'} e ${d % 30} ${d % 30 === 1 ? 'giorno' : 'giorni'}`;
+export function cardPrimaFascia(p = S.p) {
+  const r = primaFascia(p);
+  return `<div class="card"><h2>🎯 Verso la prima fascia (24 mesi)</h2>
+    <div style="height:14px;background:var(--bd);border-radius:7px;overflow:hidden;margin:8px 0"><i style="display:block;height:100%;width:${r.perc}%;background:var(--pr,#7c5cff)"></i></div>
+    ${r.ok ? '<div class="ok"><b>Hai raggiunto i requisiti di servizio</b> (23 mesi e 16 giorni): puoi presentare domanda nel prossimo bando delle graduatorie 24 mesi.</div>'
+      : `<div>Servizio contato: <b>${mg(r.g)}</b>. Mancano <b>${mg(r.manca)}</b>${r.g ? ` · se continui senza interruzioni li raggiungi il <b>${fmtData(r.prevista)}</b>` : ''}.</div>`}
+    <div class="mu sm">Conta il servizio statale con “Stesso profilo” inserito in Contratti (compreso quello in corso). Calcolo indicativo: valgono le regole del bando.</div>
+    <button class="sec" data-a="vai" data-v="contratti" data-push="1" style="margin-top:8px">Apri i contratti</button></div>`;
+}
+export const cardPrimaFasciaHome = () => { const p = S.p; if ((p.posizione || (p.determinato ? 'terza' : 'ruolo')) !== 'terza') return ''; const r = primaFascia(p); return `<div class="card click" data-a="vai" data-v="contratti" data-push="1"><div class="mu">🎯 Verso la prima fascia</div><b>${r.ok ? 'Requisiti raggiunti: 24 mesi' : 'Mancano ' + mg(r.manca)}</b><div class="mu sm">${r.perc}% di 23 mesi e 16 giorni</div></div>`; };
