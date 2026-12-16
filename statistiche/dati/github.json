@@ -1,0 +1,66 @@
+{
+  "aggiornato": "2026-12-16T00:25:31Z",
+  "repo": [
+    {
+      "repo": "Gipa73/Agenda-ATA-download",
+      "stelle": 0,
+      "aggiornato": "2026-12-14T20:53:15Z",
+      "release": [
+        {
+          "tag": "v2.96",
+          "data": "2026-12-11",
+          "download": 20
+        },
+        {
+          "tag": "v2.9",
+          "data": "2026-12-10",
+          "download": 3
+        },
+        {
+          "tag": "v2.8",
+          "data": "2026-11-26",
+          "download": 26
+        },
+        {
+          "tag": "v2.7",
+          "data": "2026-11-15",
+          "download": 11
+        },
+        {
+          "tag": "v2.6",
+          "data": "2026-11-14",
+          "download": 2
+        },
+        {
+          "tag": "v2.5",
+          "data": "2026-11-14",
+          "download": 2
+        }
+      ]
+    },
+    {
+      "repo": "Gipa73/agenda-ata-web",
+      "stelle": 0,
+      "aggiornato": "2026-12-14T21:19:18Z",
+      "release": []
+    },
+    {
+      "repo": "Gipa73/Cerca-Docente",
+      "stelle": 0,
+      "aggiornato": "2026-12-15T19:55:16Z",
+      "release": []
+    },
+    {
+      "repo": "Gipa73/gym-app",
+      "stelle": 0,
+      "aggiornato": "2026-12-14T19:30:50Z",
+      "release": []
+    },
+    {
+      "repo": "Gipa73/AppScuola",
+      "stelle": 0,
+      "aggiornato": "2026-12-15T19:39:41Z",
+      "release": []
+    }
+  ]
+}
