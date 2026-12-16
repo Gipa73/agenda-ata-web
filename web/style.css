@@ -114,3 +114,9 @@ label.ck input[type=checkbox]::after{content:"";position:absolute;left:6px;top:6
 label.ck input[type=checkbox]:checked{background:var(--pr);border-color:var(--pr)}
 label.ck input[type=checkbox]:checked::after{left:24px;top:2px;width:24px;height:24px;background:var(--onpr);top:2px}
 .banner{background:var(--card);border:0}.banner.warn{background:#f5a52433}
+
+/* finestre: sempre dentro lo schermo (su iPhone 90vh supera l'area visibile e i pulsanti in fondo restavano irraggiungibili) */
+.modal{height:100vh;height:100dvh}
+.sheet{max-height:85vh;max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet .lista{max-height:38vh;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet button{touch-action:manipulation}

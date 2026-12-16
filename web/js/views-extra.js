@@ -219,7 +219,7 @@ async function importaPdfTurni(file) {
     anteprimaTurni(r, cog);
   } catch (e) { console.warn('turni pdf', e); prog('Non sono riuscito a leggere il PDF (' + ((e && e.message) || e) + '). Puoi sempre importare un file CSV (qui sotto).'); }
 }
-function anteprimaTurni(r, cog) {
+export function anteprimaTurni(r, cog) {
   const k = Object.keys(r.eccezioni), pi = piano(), nome = id => (pi.modelli.find(x => x.id === id) || TU.PREDEFINITI.find(x => x.id === id) || { nome: id }).nome;
   if (!k.length) { toast(r.avvisi[0] || 'Non ho trovato turni nel documento'); return; }
   const speciali = k.filter(x => r.eccezioni[x] !== 'std');
