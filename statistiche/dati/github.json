@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-16T15:26:07Z",
+  "aggiornato": "2026-12-17T10:59:31Z",
   "repo": [
     {
       "repo": "Gipa73/Agenda-ATA-download",
@@ -9,7 +9,7 @@
         {
           "tag": "v2.96",
           "data": "2026-12-11",
-          "download": 21
+          "download": 23
         },
         {
           "tag": "v2.9",
@@ -41,7 +41,7 @@
     {
       "repo": "Gipa73/agenda-ata-web",
       "stelle": 0,
-      "aggiornato": "2026-12-16T04:36:51Z",
+      "aggiornato": "2026-12-16T15:26:08Z",
       "release": []
     },
     {
