@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-17T10:59:31Z",
+  "aggiornato": "2026-12-18T10:36:13Z",
   "repo": [
     {
       "repo": "Gipa73/Agenda-ATA-download",
@@ -9,7 +9,7 @@
         {
           "tag": "v2.96",
           "data": "2026-12-11",
-          "download": 23
+          "download": 26
         },
         {
           "tag": "v2.9",
@@ -41,7 +41,7 @@
     {
       "repo": "Gipa73/agenda-ata-web",
       "stelle": 0,
-      "aggiornato": "2026-12-16T15:26:08Z",
+      "aggiornato": "2026-12-17T10:59:33Z",
       "release": []
     },
     {
@@ -59,7 +59,7 @@
     {
       "repo": "Gipa73/AppScuola",
       "stelle": 0,
-      "aggiornato": "2026-12-15T19:39:41Z",
+      "aggiornato": "2026-12-18T10:11:05Z",
       "release": []
     }
   ]
