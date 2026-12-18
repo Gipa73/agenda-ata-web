@@ -16,22 +16,29 @@ jobs:
 
       - name: Utilizzo delle app (letto dal foglio Google)
         env:
-          CHIAVE: ${{ secrets.CHIAVE_LETTURA }}
+          CHIAVE_GREZZA: ${{ secrets.CHIAVE_LETTURA }}
         run: |
           mkdir -p statistiche/dati
           URL=$(jq -r '.script' statistiche/tutte/config.json)
-          if [ -z "$CHIAVE" ]; then echo "Manca il segreto CHIAVE_LETTURA: salto l'utilizzo"; exit 0; fi
-          # script nuovo (tutte le app)
-          curl -sSL --max-time 90 --get --data-urlencode "riepilogo=tutte" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso.json || true
+          CHIAVE=$(printf '%s' "$CHIAVE_GREZZA" | tr -d '[:space:]')
+          if [ -z "$CHIAVE" ]; then echo "ERRORE: il segreto CHIAVE_LETTURA su GitHub è vuoto o non esiste."; exit 0; fi
+          echo "Lunghezza della chiave nel segreto: ${#CHIAVE} caratteri"
+          chiedi() {  # $1 = valore di "riepilogo", $2 = file di uscita
+            curl -sSL --max-time 90 --get --data-urlencode "riepilogo=$1" --data-urlencode "l=$CHIAVE" "$URL" -o "$2" -w "  HTTP %{http_code}\n" || echo "  curl fallito"
+          }
+          diagnosi() {  # $1 = file risposta
+            if jq -e . "$1" >/dev/null 2>&1; then echo "  stato risposto dallo script: $(jq -r '.stato // "?"' "$1")";
+            else echo "  La risposta non è JSON (probabile pagina di accesso Google: la distribuzione deve avere accesso 'Chiunque'):"; head -c 160 "$1"; echo; fi
+          }
+          echo "Provo lo script nuovo (tutte le app)"; chiedi tutte /tmp/uso.json; diagnosi /tmp/uso.json
           if jq -e '.stato=="ok" and (.app|type=="object")' /tmp/uso.json >/dev/null 2>&1; then
-            cp /tmp/uso.json statistiche/dati/uso.json
+            cp /tmp/uso.json statistiche/dati/uso.json; echo "OK: utilizzo salvato"
           else
-            # script vecchio (solo Agenda ATA): lo metto nello stesso formato
-            curl -sSL --max-time 90 --get --data-urlencode "riepilogo=1" --data-urlencode "l=$CHIAVE" "$URL" -o /tmp/uso1.json || true
+            echo "Provo lo script vecchio (solo Agenda ATA)"; chiedi 1 /tmp/uso1.json; diagnosi /tmp/uso1.json
             if jq -e '.stato=="ok"' /tmp/uso1.json >/dev/null 2>&1; then
-              jq '{stato:"ok", aggiornato:.aggiornato, app:{"agenda-ata":.}}' /tmp/uso1.json > statistiche/dati/uso.json
+              jq '{stato:"ok", aggiornato:.aggiornato, app:{"agenda-ata":.}}' /tmp/uso1.json > statistiche/dati/uso.json; echo "OK (script vecchio)"
             else
-              echo "Risposta non valida dallo script:"; head -c 200 /tmp/uso1.json || true
+              echo "ERRORE: utilizzo non letto. 'non-autorizzato' = la chiave nel segreto non è uguale a CHIAVE_LETTURA dello script, oppure l'indirizzo /exec non è stato ridistribuito con 'Nuova versione'."
             fi
           fi
 
