@@ -138,7 +138,7 @@ function cardFile(x, i) {
   return `<div class="card">
     <div class="row wrap"><div><b>${h(x.file.name)}</b><div class="mu">${r.giornate.length} giornate${per[0] ? ` · dal ${dataIt(per[0])} al ${dataIt(per[1])}` : ''}${r.daOcr ? ' · letto da scansione' : ''}</div></div><button class="sec pic" data-a="togli" data-v="${i}">Togli</button></div>
     ${r.giornate.length ? `<div class="assegna"><label>Dipendente${x.come ? ` <span class="pill sm">${h(x.come)}</span>` : ''}<select data-c="assegna" data-v="${i}"><option value="">— Nuovo dipendente —</option>${opz}</select></label>
-      ${x.scelta.id ? '' : `<div class="grid3"><label>Cognome<input data-c="nuovo" data-k="cognome" data-v="${i}" value="${h(x.scelta.cognome)}"></label><label>Nome<input data-c="nuovo" data-k="nome" data-v="${i}" value="${h(x.scelta.nome)}"></label><label>Profilo<select data-c="nuovo" data-k="profilo" data-v="${i}">${PROFILI.map(p => `<option ${x.scelta.profilo === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div><div class="mu sm">Orario di partenza 36 ore su 5 giorni: lo cambi poi in Personale.</div>`}
+      ${x.scelta.id ? '' : `<div class="grid3"><label>Cognome<input data-c="nuovo" data-k="cognome" data-v="${i}" value="${h(x.scelta.cognome)}"></label><label>Nome<input data-c="nuovo" data-k="nome" data-v="${i}" value="${h(x.scelta.nome)}"></label><label>Profilo<select data-c="nuovo" data-k="profilo" data-v="${i}">${PROFILI.map(p => `<option ${x.scelta.profilo === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div><div class="mu sm">Orario di partenza ${String(x.scelta.ore || 36).replace('.', ',')} ore su ${x.scelta.giorni || 5} giorni${x.scelta.ore ? ' (dal PDF)' : ''}: lo cambi poi in Personale.</div>`}
     </div>` : ''}
     ${r.confronto && r.confronto.length ? `<div class="conf">${r.confronto.map(c => `<div class="sm">${h(c)}</div>`).join('')}</div>` : ''}
     ${r.sconosciute && r.sconosciute.length ? `<div class="banner warn"><div><b>Causali non riconosciute</b>: scegli a cosa corrispondono (vale anche per i prossimi file).${r.sconosciute.map((s, j) => `<label>${h(s.descr)} <span class="mu">(${s.date.length} giorni)</span><select data-c="mappa" data-v="${i}" data-k="${j}"><option value="">Altra assenza (nessun saldo)</option>${Object.keys(TIPI).filter(t => t !== 'PRESENZA').map(t => `<option value="${t}">${h(TIPI[t])}</option>`).join('')}</select></label>`).join('')}</div></div>` : ''}
@@ -160,7 +160,7 @@ async function leggiVoce(x, primaVolta = true) {
       const g = indovina(x.r.testo || '', x.file.name, S.dip);
       x.come = g.come;
       if (g.id) { x.scelta.id = g.id; if (prof(dip(g.id)).ore !== p.ore || prof(dip(g.id)).giorni !== p.giorni || dip(g.id).tipoOrario !== 'pieno') return leggiVoce(x, false); }
-      else { x.scelta.cognome = g.cognome || ''; x.scelta.nome = g.nome || ''; }
+      else { x.scelta.cognome = g.cognome || ''; x.scelta.nome = g.nome || ''; x.scelta.ore = g.ore || 36; x.scelta.giorni = g.giorni || 5; if (x.scelta.ore !== p.ore || x.scelta.giorni !== p.giorni) { x.r = await leggi(x.file, d => attesi(prof({ ore: x.scelta.ore, giorni: x.scelta.giorni }), d), S.imp.mappa); } }
     }
     x.stato = 'pronto';
   } catch (e) { x.stato = 'errore'; x.msg = 'Non riesco a leggere il file: ' + ((e && e.message) || 'formato non riconosciuto'); }
@@ -171,7 +171,7 @@ function importaVoce(i) {
   let id = x.scelta.id;
   if (!id) {
     if (!x.scelta.cognome.trim()) { toast('Scrivi almeno il cognome del nuovo dipendente'); return false; }
-    const d = { ...dipendenteVuoto(), cognome: x.scelta.cognome.trim(), nome: x.scelta.nome.trim(), profilo: x.scelta.profilo };
+    const d = { ...dipendenteVuoto(), cognome: x.scelta.cognome.trim(), nome: x.scelta.nome.trim(), profilo: x.scelta.profilo, ore: x.scelta.ore || 36, giorni: x.scelta.giorni || 5 };
     S.dip.push(d); id = d.id; x.scelta.id = id;
   }
   importa(id, x.r.giornate, { file: x.file.name, periodo: x.r.periodo, confronto: x.r.confronto });

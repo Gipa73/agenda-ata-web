@@ -72,6 +72,7 @@ const PAROLE_STOP = /\b(matricola|codice|qualifica|profilo|periodo|dal|al|data|s
 
 /** Indovina il dipendente: prima cerca nel testo i nomi già in elenco, poi un'etichetta "Dipendente:", poi il nome del file. */
 export function indovina(testo, nomeFile, dipendenti) {
+  const testa = intestazione(testo);
   const t = ' ' + norm(testo) + ' ', f = ' ' + norm(nomeFile.replace(/\.[a-z0-9]+$/i, '').replace(/[_\-.]+/g, ' ')) + ' ';
   for (const d of dipendenti) {
     const c = norm(d.cognome), n = norm(d.nome); if (!c) continue;
@@ -81,6 +82,7 @@ export function indovina(testo, nomeFile, dipendenti) {
     const c = norm(d.cognome), n = norm(d.nome); if (!c) continue;
     if (f.includes(` ${c} `) && (!n || f.includes(` ${n} `) || dipendenti.filter(x => norm(x.cognome) === c).length === 1)) return { id: d.id, come: 'dal nome del file' };
   }
+  if (testa.cognome) return { id: null, ...testa, come: 'letto nel file: controlla' };
   const m = ETICHETTE.exec(testo);
   if (m) {
     const parti = m[1].replace(PAROLE_STOP, '').trim().split(/\s+/).filter(Boolean).slice(0, 4);
@@ -90,4 +92,22 @@ export function indovina(testo, nomeFile, dipendenti) {
     }
   }
   return { id: null, cognome: '', nome: '', come: '' };
+}
+
+/** Intestazione del PDF del portale: riga "Dipendente Data Stampa Periodo…" seguita da "COGNOME NOME gg/mm/aaaa Dal …";
+ *  riga "Monte Ore Contratto …" seguita da "36 7h 12' 00'' …" (ore settimanali e giornaliere). */
+export function intestazione(testo) {
+  const r = String(testo || '').split(/\r?\n/).map(x => x.trim()), out = { cognome: '', nome: '', ore: null, giorni: null };
+  const cap = s => s.toLowerCase().replace(/(^|[\s'’])([a-zà-ÿ])/g, (a, b, c) => b + c.toUpperCase());
+  for (let i = 0; i < r.length - 1; i++) {
+    if (/^dipendente\b/i.test(r[i]) && /data\s+stampa/i.test(r[i])) {
+      const n = r[i + 1].split(/\s+\d{1,2}\/\d{1,2}\/\d{4}/)[0].trim().split(/\s+/).filter(Boolean);
+      if (n.length >= 2) { out.cognome = cap(n[0]); out.nome = cap(n.slice(1).join(' ')); }
+    }
+    if (/monte\s+ore\s+contratto/i.test(r[i])) {
+      const m = /^(\d+(?:[.,]\d+)?)\s+(\d+)h\s*(\d{1,2})/.exec(r[i + 1]);
+      if (m) { const ore = parseFloat(m[1].replace(',', '.')), gg = +m[2] + +m[3] / 60; out.ore = ore; if (gg > 0) { const g = Math.round(ore / gg); if (g === 5 || g === 6) out.giorni = g; } }
+    }
+  }
+  return out;
 }

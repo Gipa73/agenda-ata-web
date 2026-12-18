@@ -21,10 +21,9 @@ export function controlliGiorno(g, k, maxOre = 9) {
   for (let i = 1; i < ints.length; i++) if (ints[i - 1][1] && sec(ints[i][0]) < sec(ints[i - 1][1])) { o.push(`${et(k)}: orari sovrapposti`); break; }
   const lav = lavorati(g);
   if (lav > maxOre * 3600) o.push(`${et(k)}: ${fh2(lav)} lavorate (oltre ${maxOre} ore)`);
-  // CCNL: oltre 7h12 continuative spetta una pausa di almeno 30 minuti
+  // CCNL: oltre 7h12 continuative spetta, a richiesta, una pausa di almeno 30 minuti (si segnala solo oltre 7h42 di fila)
   const chiusi = ints.filter(x => x[1] && sec(x[1]) > sec(x[0]));
-  const lungo = chiusi.some(x => sec(x[1]) - sec(x[0]) > 7.2 * 3600);
-  if (lungo) o.push(`${et(k)}: oltre 7h12 senza pausa di 30 minuti, verificare`);
+  if (chiusi.some(x => sec(x[1]) - sec(x[0]) > 7.7 * 3600)) o.push(`${et(k)}: più di 7h42 di fila senza pausa, verificare`);
   return o;
 }
 const fh2 = s => `${Math.floor(s / 3600)}h${pad(Math.floor(s % 3600 / 60))}`;
@@ -50,7 +49,7 @@ export function riepilogo(d, dal, al) {
   const r = { previste: 0, lavorate: 0, servizio: 0, eccedenze: 0, difetti: 0, saldo: 0, recuperi: 0, mancanti: [], assenze: {}, anomalie: [], giorniPresenza: 0, pagate: 0, righe: [] };
   for (const x of giorni(dal, al)) {
     const k = iso(x), g = m[k], att = attesi(p, x);
-    r.previste += att;
+    if (g || !cop.length || inCopertura(k, cop)) r.previste += att;   // come il portale: fuori dai periodi dei PDF non si contano ore previste
     if (!g) {
       const manca = att > 0 && inCopertura(k, cop);
       if (manca) { r.mancanti.push(k); if (S.imp.mancantiDebito) { r.difetti += att; r.saldo -= att; } }

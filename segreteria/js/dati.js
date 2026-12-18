@@ -55,7 +55,8 @@ export function importa(id, lista, info) {
   const m = giornate(id);
   for (const g of lista) m[g.data] = g;
   const date = lista.map(g => g.data).sort();
-  const dal = (info.periodo && info.periodo[0]) || date[0], al = (info.periodo && info.periodo[1]) || date[date.length - 1];
+  // come il portale: il periodo coperto inizia dal primo giorno con dati (i giorni iniziali vuoti, es. prima della presa di servizio, non contano)
+  const p0 = info.periodo && info.periodo[0], dal = p0 && p0 > date[0] ? p0 : date[0], al = (info.periodo && info.periodo[1]) || date[date.length - 1];
   S.log.push({ id: uid(), dip: id, file: info.file, dal, al, n: lista.length, quando: new Date().toISOString(), confronto: info.confronto || [] });
   salva();
 }
