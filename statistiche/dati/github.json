@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-18T10:36:13Z",
+  "aggiornato": "2026-12-19T10:05:03Z",
   "repo": [
     {
       "repo": "Gipa73/Agenda-ATA-download",
@@ -9,7 +9,7 @@
         {
           "tag": "v2.96",
           "data": "2026-12-11",
-          "download": 26
+          "download": 27
         },
         {
           "tag": "v2.9",
@@ -41,7 +41,7 @@
     {
       "repo": "Gipa73/agenda-ata-web",
       "stelle": 0,
-      "aggiornato": "2026-12-17T10:59:33Z",
+      "aggiornato": "2026-12-18T22:00:48Z",
       "release": []
     },
     {
@@ -60,6 +60,18 @@
       "repo": "Gipa73/AppScuola",
       "stelle": 0,
       "aggiornato": "2026-12-18T10:11:05Z",
+      "release": []
+    },
+    {
+      "repo": "Gipa73/La-Guerra-del-Bidello",
+      "stelle": 0,
+      "aggiornato": "2026-12-18T10:03:35Z",
+      "release": []
+    },
+    {
+      "repo": "Gipa73/Prenotazione-Laboratori",
+      "stelle": 0,
+      "aggiornato": "2026-12-15T19:15:09Z",
       "release": []
     }
   ]
